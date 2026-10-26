@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+artifacts/
+logs/
+temp/
+userdata/
+cache/
+public/excalidraw-assets/
+src-tauri/target/
+*.log
+.DS_Store
+Thumbs.db
