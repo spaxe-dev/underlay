@@ -750,25 +750,30 @@ async function main() {
         afterReload.scene.some((element) => element.text === "Hello Vanvas"),
       `${afterReload.scene.length} vs ${elementCount}`,
     );
-    check("theme is still light before toggling", afterReload.theme === "light");
+    check("theme defaults to dark before toggling", afterReload.theme === "dark");
     await screenshot("07-reloaded");
 
-    const darkButton = await evaluate(() => {
+    const lightButton = await evaluate(() => {
       const rect = document
-        .querySelector('[aria-label="Use dark theme"]')
+        .querySelector('[aria-label="Use light theme"]')
         .getBoundingClientRect();
       return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     });
-    await click(darkButton.x, darkButton.y);
-    await waitFor("the dark theme to apply", async () =>
-      evaluate("document.documentElement.dataset.theme === 'dark'"),
+    await click(lightButton.x, lightButton.y);
+    await waitFor("the light theme to apply", async () =>
+      evaluate("document.documentElement.dataset.theme === 'light'"),
     );
     await sleep(400);
     check(
-      "dark theme also themes the Excalidraw canvas",
-      await evaluate("document.querySelector('.excalidraw').classList.contains('theme--dark')"),
+      "light theme updates Excalidraw controls without changing the saved board background",
+      (await evaluate(
+        "document.querySelector('.excalidraw').classList.contains('theme--dark')",
+      )) === false &&
+        (await evaluate(
+          "window.__vanvas.getAppState().viewBackgroundColor",
+        )) === "#101522",
     );
-    await screenshot("08-dark");
+    await screenshot("08-light");
 
     await cdp.send("Page.reload", { ignoreCache: true });
     await waitFor("Vanvas to boot after the theme change", async () =>
@@ -779,7 +784,7 @@ async function main() {
     await sleep(900);
     check(
       "the theme choice survives a restart",
-      (await evaluate("document.documentElement.dataset.theme")) === "dark",
+      (await evaluate("document.documentElement.dataset.theme")) === "light",
     );
 
     await press(",", "Comma", 188, 2);

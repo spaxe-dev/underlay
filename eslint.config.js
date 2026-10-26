@@ -17,6 +17,7 @@ export default tseslint.config(
       "temp",
       "userdata",
       "cache",
+      "experiments",
     ],
   },
   js.configs.recommended,

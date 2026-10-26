@@ -22,7 +22,8 @@
     "icons": "node scripts/make-icon.mjs && tauri icon src-tauri/icons/source.png",
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
-    "desktop:build": "tauri build"
+    "desktop:build": "tauri build",
+    "desktop:surface": "node scripts/desktop-surface-e2e.mjs"
   },
   "dependencies": {
     "@excalidraw/excalidraw": "0.18.1",

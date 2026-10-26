@@ -9,6 +9,11 @@ cache/
 public/excalidraw-assets/
 src-tauri/target/
 src-tauri/gen/
+experiments/phase1/data/
+experiments/phase1/webview2/
+experiments/phase1/*.exe
+experiments/phase1/*.log
+experiments/phase1/*.hwnd
 *.log
 .DS_Store
 Thumbs.db
