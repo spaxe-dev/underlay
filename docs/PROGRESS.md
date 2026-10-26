@@ -10,7 +10,7 @@ Last updated: 2026-10-26 (IST)
 - Final release executable and unsigned NSIS installer built on this machine.
   Neither was installed, published, pushed, or released.
 - Final verification: typecheck/lint clean, 32 Vitest tests, 12 Rust tests,
-  47 browser E2E checks, 22 desktop E2E checks, and 10 packaged-release checks —
+  47 browser E2E checks, 22 desktop E2E checks, and 11 packaged-release checks —
   all passing. The final desktop/release runs were unlocked, so global OS hotkey
   dispatch was exercised, not skipped.
 - One real highlighter gap was found late: Excalidraw 0.18.1 has no highlighter
@@ -70,8 +70,9 @@ Last updated: 2026-10-26 (IST)
   desktop-mode geometry/taskbar, click-through styles, normal-window restore,
   close-to-tray flush, no WebView2 exceptions, quiet `--autostart` start, and
   global-hotkey reveal.
-- Release smoke — 10 checks: packaged frontend URL, store-created board, autosave,
-  Ctrl+S, reload restore, global hide/show, desktop mode, and no exceptions.
+- Release smoke — 11 checks: packaged frontend URL, highlighter action present,
+  store-created board, autosave, Ctrl+S, reload restore, global hide/show, desktop
+  mode, and no exceptions.
 - Logs: `logs/verify-final.log`, `logs/verify-browser-e2e.log`,
   `logs/verify-desktop-e2e.log`, `logs/release-smoke.log`,
   `logs/release-build.log`.

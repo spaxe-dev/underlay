@@ -114,7 +114,7 @@ npm run desktop:smoke
 The browser harness uses headless Microsoft Edge over CDP. The desktop harness
 drives the real WebView2 through a remote-debugging port and verifies window
 styles with Win32 APIs. Final verified results: 32 unit tests, 12 Rust tests,
-47 browser checks, 22 desktop checks, and 10 packaged-release checks, all passing;
+47 browser checks, 22 desktop checks, and 11 packaged-release checks, all passing;
 typecheck and lint are clean. Results and exact evidence are recorded in
 [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md).
 

@@ -323,9 +323,9 @@ configuration at install or first launch.
   22 checks passed. The harness detects a locked Windows session and substitutes
   Tauri commands for synthetic OS hotkey dispatch only while locked.
 - **Release smoke:** the embedded (non-dev-server) executable is launched against
-  an isolated data root to confirm it serves packaged assets, persists a board,
-  and performs hide/show, desktop mode, and save operations. Final result: 10
-  checks passed.
+  an isolated data root to confirm it serves packaged assets, includes the
+  highlighter action, persists a board, and performs hide/show, desktop mode, and
+  save operations. Final result: 11 checks passed.
 - **Static checks and unit tests:** TypeScript and ESLint are clean; 32 Vitest
   and 12 Rust tests pass. See `docs/FINAL_REPORT.md` for commands, artifacts,
   hashes, and disk figures.

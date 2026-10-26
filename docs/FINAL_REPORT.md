@@ -19,7 +19,7 @@ All runnable automated checks pass on the final source and final release binary:
 | Rust tests (cargo) | **12 passed** | `logs/verify-final.log` |
 | Browser E2E (headless Edge/CDP) | **47 passed, 0 failed** | `logs/verify-browser-e2e.log` |
 | Desktop E2E (real Tauri/WebView2 + Win32) | **22 passed, 0 failed** | `logs/verify-desktop-e2e.log` |
-| Packaged release smoke | **10 passed, 0 failed** | `logs/release-smoke.log` |
+| Packaged release smoke | **11 passed, 0 failed** | `logs/release-smoke.log` |
 
 The final desktop and release runs executed with the Windows session unlocked,
 so the OS-level global-hotkey checks (`Ctrl+Alt+B/D/X`) ran and passed, not merely
