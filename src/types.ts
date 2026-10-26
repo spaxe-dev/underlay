@@ -1,6 +1,7 @@
 export type ThemeMode = "light" | "dark";
 export type BoardBackground = "paper" | "white" | "mist" | "blueprint" | "slate";
 export type StickyColor = "butter" | "mint" | "rose" | "lavender" | "sky";
+export type StartupSurface = "window" | "tray" | "canvas";
 
 export interface Settings {
   schemaVersion: 1;
@@ -9,6 +10,7 @@ export interface Settings {
   stickyColor: StickyColor;
   closeToTray: boolean;
   lastBoardId: string | null;
+  startupSurface: StartupSurface;
 }
 
 export interface SceneElement {
@@ -73,6 +75,30 @@ export interface WindowStatus {
   clickThrough: boolean;
   visible: boolean;
   minimized: boolean;
+}
+
+export interface SurfaceMonitor {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+  dpi: number;
+}
+
+export type IconGeometryState = "pending" | "ready" | "unavailable";
+
+export interface DesktopSurfaceStatus {
+  supported: boolean;
+  attached: boolean;
+  interactive: boolean;
+  keyboardFocus: boolean;
+  iconGeometry: IconGeometryState;
+  monitor: SurfaceMonitor | null;
+  error: string | null;
+  warning: string | null;
+  disabled: boolean;
 }
 
 export type ExportFormat = "vanvas" | "excalidraw";

@@ -1,8 +1,10 @@
 import type {
   AppInfo,
   BoardBackground,
+  DesktopSurfaceStatus,
   ExportFormat,
   Settings,
+  StartupSurface,
   StorageInfo,
   StickyColor,
   ThemeMode,
@@ -24,6 +26,8 @@ interface SettingsDialogProps {
   boardBackground: string;
   desktopAvailable: boolean;
   desktopMode: boolean;
+  surfaceStatus: DesktopSurfaceStatus | null;
+  surfaceBusy: boolean;
   autostart: boolean | null;
   autostartBusy: boolean;
   hotkeyFailures: string[];
@@ -34,6 +38,9 @@ interface SettingsDialogProps {
   onBoardBackground: (background: BoardBackground) => void;
   onRenameBoard: () => void;
   onAutostartChange: (enabled: boolean) => void;
+  onEnterSurface: () => void;
+  onLeaveSurface: () => void;
+  onToggleSurfaceInteractive: () => void;
   onToggleDesktop: () => void;
   onRevealDataDir: () => void;
   onImport: () => void;
@@ -46,6 +53,29 @@ const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
   { value: "dark", label: "Dark" },
 ];
 
+const STARTUP_SURFACE_OPTIONS: Array<{
+  value: StartupSurface;
+  label: string;
+  title: string;
+}> = [
+  {
+    value: "window",
+    label: "Window",
+    title: "Show the normal editor window when Vanvas starts.",
+  },
+  {
+    value: "tray",
+    label: "Tray",
+    title: "Start quietly in the notification area.",
+  },
+  {
+    value: "canvas",
+    label: "Canvas",
+    title:
+      "Attach the board behind desktop icons at startup, without showing an editor window.",
+  },
+];
+
 export function SettingsDialog({
   open,
   onClose,
@@ -54,6 +84,8 @@ export function SettingsDialog({
   boardBackground,
   desktopAvailable,
   desktopMode,
+  surfaceStatus,
+  surfaceBusy,
   autostart,
   autostartBusy,
   hotkeyFailures,
@@ -64,6 +96,9 @@ export function SettingsDialog({
   onBoardBackground,
   onRenameBoard,
   onAutostartChange,
+  onEnterSurface,
+  onLeaveSurface,
+  onToggleSurfaceInteractive,
   onToggleDesktop,
   onRevealDataDir,
   onImport,
@@ -299,18 +334,118 @@ export function SettingsDialog({
             onChange={(checked) => onUpdateSettings({ closeToTray: checked })}
           />
 
+          <div className="field">
+            <span className="field__label">When Vanvas starts</span>
+            <div className="segmented" role="group" aria-label="Startup surface">
+              {STARTUP_SURFACE_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`segmented__option ${
+                    settings.startupSurface === option.value
+                      ? "segmented__option--active"
+                      : ""
+                  }`}
+                  aria-pressed={settings.startupSurface === option.value}
+                  title={option.title}
+                  onClick={() => onUpdateSettings({ startupSurface: option.value })}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <span className="field__hint">
+              Canvas attaches behind desktop icons without showing an editor
+              window. Launch at login stays quiet unless Canvas is selected.
+              This choice takes effect on the next launch.
+            </span>
+          </div>
+
           <div className="settings-callout">
             <div className="settings-callout__copy">
-              <strong>{desktopMode ? "Desktop mode is on" : "Desktop presentation mode"}</strong>
+              <strong>
+                {surfaceStatus?.attached
+                  ? "Desktop canvas is on"
+                  : "Desktop canvas behind icons"}
+              </strong>
               <p>
-                The canvas sits behind ordinary windows and above the desktop.
-                Use click-through to click apps and desktop icons underneath.
-                The taskbar stays usable.
+                Your board becomes the desktop background layer. Click notes to
+                edit, drag and draw directly. Desktop icons, the taskbar and
+                apps stay usable; Alt+right-click opens the Windows desktop
+                menu.
+              </p>
+              {surfaceStatus?.disabled && (
+                <p className="field__error">
+                  Safe mode is active. Restart Vanvas without --safe-mode to use
+                  the desktop canvas.
+                </p>
+              )}
+              {surfaceStatus?.attached && surfaceStatus.iconGeometry === "unavailable" && (
+                <p className="field__error">
+                  Desktop icon positions could not be read. Clicks in the icon
+                  area are passed to Windows instead.
+                </p>
+              )}
+              {surfaceStatus?.attached && surfaceStatus.warning && (
+                <p className="field__hint">{surfaceStatus.warning}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              className="btn btn--small btn--ghost"
+              onClick={surfaceStatus?.attached ? onLeaveSurface : onEnterSurface}
+              disabled={
+                surfaceBusy ||
+                surfaceStatus?.supported === false ||
+                surfaceStatus?.disabled === true
+              }
+            >
+              <Icon name="monitor" size={15} />
+              {surfaceStatus?.attached ? "Return to window" : "Use desktop canvas"}
+            </button>
+          </div>
+
+          {surfaceStatus?.attached && (
+            <ToggleRow
+              label="Canvas editing"
+              description="Turn this off to let every click reach desktop icons and apps. Press Ctrl+Alt+X to resume editing."
+              checked={surfaceStatus.interactive}
+              onChange={onToggleSurfaceInteractive}
+              disabled={surfaceBusy}
+              warning={
+                surfaceStatus.interactive
+                  ? undefined
+                  : "Canvas input is paused by the native host; use Ctrl+Alt+X from any app to resume."
+              }
+            />
+          )}
+
+          <div className="settings-callout">
+            <div className="settings-callout__copy">
+              <strong>
+                {desktopMode
+                  ? "Legacy desktop mode is on"
+                  : "Legacy always-on-bottom mode"}
+              </strong>
+              <p>
+                A full-screen window kept below other apps, used when the
+                desktop canvas is unavailable. It sits above desktop icons, so
+                prefer the desktop canvas on supported Windows builds.
               </p>
             </div>
-            <button type="button" className="btn btn--small btn--ghost" onClick={onToggleDesktop}>
+            <button
+              type="button"
+              className="btn btn--small btn--ghost"
+              onClick={onToggleDesktop}
+              disabled={surfaceStatus?.attached === true}
+              title={
+                surfaceStatus?.attached
+                  ? "Turn off the desktop canvas first"
+                  : undefined
+              }
+            >
               <Icon name="monitor" size={15} />
-              {desktopMode ? "Exit desktop mode" : "Enter desktop mode"}
+              {desktopMode ? "Exit legacy mode" : "Enter legacy mode"}
             </button>
           </div>
 
@@ -322,15 +457,19 @@ export function SettingsDialog({
             <dl className="hotkey-list">
               <div>
                 <dt>Ctrl+Alt+B</dt>
-                <dd>Show or hide the canvas</dd>
+                <dd>Show, hide, or return to the window</dd>
               </div>
               <div>
-                <dt>Ctrl+Alt+D</dt>
-                <dd>Toggle desktop mode</dd>
+                <dt>Ctrl+Alt+W</dt>
+                <dd>Toggle the desktop canvas</dd>
               </div>
               <div>
                 <dt>Ctrl+Alt+X</dt>
-                <dd>Toggle click-through</dd>
+                <dd>Click-through or pause canvas input</dd>
+              </div>
+              <div>
+                <dt>Ctrl+Alt+D</dt>
+                <dd>Toggle legacy desktop mode</dd>
               </div>
             </dl>
             {hotkeyFailures.length > 0 && (

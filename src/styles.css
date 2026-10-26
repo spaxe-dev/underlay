@@ -60,44 +60,44 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #141715;
-  --bg-deep: #101311;
-  --surface: #1c211e;
-  --surface-raised: #232925;
-  --surface-sunken: #161a17;
-  --ink: #ece7da;
-  --ink-soft: #d8d2c4;
-  --muted: #98a091;
-  --muted-strong: #b3bbae;
-  --line: #333a34;
-  --line-strong: #4a534a;
+  --bg: #0b0f1a;
+  --bg-deep: #070a12;
+  --surface: #111827;
+  --surface-raised: #162033;
+  --surface-sunken: #0d1422;
+  --ink: #e8ebf4;
+  --ink-soft: #c6cddf;
+  --muted: #8a95ad;
+  --muted-strong: #aab5cc;
+  --line: #222d44;
+  --line-strong: #35415c;
 
-  --accent: #e08768;
-  --accent-strong: #f0a287;
-  --accent-soft: #35251f;
-  --accent-ink: #f0b39b;
-  --accent-contrast: #23130d;
+  --accent: #7c9cff;
+  --accent-strong: #93afff;
+  --accent-soft: #1b2747;
+  --accent-ink: #c3d0ff;
+  --accent-contrast: #081020;
 
-  --success: #79c19b;
-  --success-soft: #1e3328;
-  --warning: #d3a75f;
-  --warning-soft: #332c1d;
-  --danger: #e57c6d;
-  --danger-strong: #f09b8e;
-  --danger-soft: #38211d;
+  --success: #6fd0aa;
+  --success-soft: #142b25;
+  --warning: #e0bf7a;
+  --warning-soft: #2b2618;
+  --danger: #ee8f96;
+  --danger-strong: #f6a7ad;
+  --danger-soft: #331b22;
 
-  --focus-soft: rgba(224, 135, 104, 0.24);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 8px 24px -8px rgba(0, 0, 0, 0.55),
-    0 2px 6px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 30px 80px -24px rgba(0, 0, 0, 0.75),
-    0 10px 30px -14px rgba(0, 0, 0, 0.55);
-  --canvas-gutter: #101311;
+  --focus-soft: rgba(124, 156, 255, 0.25);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 8px 24px -8px rgba(0, 0, 0, 0.7),
+    0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 30px 80px -24px rgba(0, 0, 0, 0.85),
+    0 10px 30px -14px rgba(0, 0, 0, 0.6);
+  --canvas-gutter: #0a0e18;
 
-  --toast-bg: #2c332e;
-  --toast-success: #264a3b;
-  --toast-error: #6b2f29;
-  --toast-ink: #f3eee3;
+  --toast-bg: #1a2438;
+  --toast-success: #193a30;
+  --toast-error: #43202a;
+  --toast-ink: #eef1f8;
 
   color-scheme: dark;
 }
@@ -1379,6 +1379,11 @@ kbd {
   box-shadow: 0 0 0 3px var(--success-soft);
 }
 
+.desktop-hint__dot--warn {
+  background: var(--warning);
+  box-shadow: 0 0 0 3px var(--warning-soft);
+}
+
 .desktop-hint__label {
   flex: none;
   font-weight: 650;
@@ -1445,6 +1450,62 @@ kbd {
   background: var(--warning);
   box-shadow: 0 0 0 3px var(--warning-soft);
   animation: pulse 1.6s ease-in-out infinite alternate;
+}
+
+/* ------------------------------------------------------------------ */
+/* Canvas context menu                                                 */
+/* ------------------------------------------------------------------ */
+
+.canvas-menu {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: 244px;
+  max-height: calc(100vh - 16px);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+  overflow-y: auto;
+  animation: fade-up 0.12s ease-out;
+}
+
+.canvas-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.canvas-menu__item:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.canvas-menu__item svg {
+  flex: none;
+  color: var(--muted-strong);
+}
+
+.canvas-menu__separator {
+  flex: none;
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1660,23 +1721,25 @@ kbd {
 }
 
 .excalidraw.theme--dark {
-  --default-bg-color: #171a18;
-  --color-primary: #e08a6b;
-  --color-primary-hover: #eea184;
-  --color-primary-darker: #e89a7f;
-  --color-primary-darkest: #f0ad95;
-  --color-primary-light: #3a2a24;
-  --color-primary-light-darker: #46332b;
-  --color-surface-primary-container: #3d2b24;
-  --color-on-primary-container: #f4cdbc;
-  --color-brand-hover: #eea184;
-  --color-brand-active: #f5b7a1;
-  --color-surface-lowest: #121512;
-  --color-surface-low: #1c211e;
-  --color-surface-mid: #191d1a;
-  --color-surface-high: #2a312c;
-  --color-slider-track: #333a35;
-  --color-slider-thumb: #e08a6b;
+  /* Board colors are literal, not Excalidraw's inverted dark-mode palette. */
+  --theme-filter: none;
+  --default-bg-color: #101522;
+  --color-primary: #8ea8ff;
+  --color-primary-hover: #a4b9ff;
+  --color-primary-darker: #7d99f0;
+  --color-primary-darkest: #6e8ae0;
+  --color-primary-light: #1d2946;
+  --color-primary-light-darker: #243250;
+  --color-surface-primary-container: #202c4a;
+  --color-on-primary-container: #d3dcff;
+  --color-brand-hover: #a4b9ff;
+  --color-brand-active: #b9c9ff;
+  --color-surface-lowest: #0b0f1a;
+  --color-surface-low: #111827;
+  --color-surface-mid: #0e1524;
+  --color-surface-high: #1b2438;
+  --color-slider-track: #2b3650;
+  --color-slider-thumb: #8ea8ff;
 }
 
 .excalidraw .welcome-screen-center__heading {

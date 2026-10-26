@@ -5,6 +5,7 @@ import {
   MainMenu,
   WelcomeScreen,
   exportToBlob,
+  viewportCoordsToSceneCoords,
 } from "@excalidraw/excalidraw";
 import type {
   AppState,
@@ -20,6 +21,7 @@ import type {
   BoardBackground,
   BoardFile,
   BoardSummary,
+  DesktopSurfaceStatus,
   ExportFormat,
   LoadedBoard,
   SaveUiState,
@@ -48,6 +50,9 @@ import {
 } from "./lib/scene";
 import {
   DESKTOP_EVENT,
+  attachDesktopSurface,
+  detachDesktopSurface,
+  getDesktopSurfaceStatus,
   getHotkeyFailures,
   getWindowStatus,
   hideMainWindow,
@@ -57,13 +62,16 @@ import {
   readAutostart,
   setClickThrough,
   setDesktopMode,
+  setDesktopSurfaceInteractive,
   syncWindowTheme,
   writeAutostart,
+  type DesktopWheel,
 } from "./lib/desktop";
 import { TopBar } from "./components/TopBar";
 import { BoardLibrary } from "./components/BoardLibrary";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { DesktopHint } from "./components/DesktopHint";
+import { SurfaceHint } from "./components/SurfaceHint";
 import { BootScreen } from "./components/BootScreen";
 import { NameDialog } from "./components/NameDialog";
 import { ConfirmDialog } from "./components/ConfirmDialog";
@@ -86,6 +94,56 @@ interface NameTarget {
   mode: "create" | "rename";
   boardId?: string;
   boardName?: string;
+}
+
+interface HitBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  angle?: number;
+  isDeleted?: boolean;
+  points?: readonly (readonly [number, number])[];
+}
+
+function elementContainsPoint(element: HitBox, x: number, y: number): boolean {
+  if (element.isDeleted) return false;
+  let minX = element.x;
+  let minY = element.y;
+  let maxX = element.x + element.width;
+  let maxY = element.y + element.height;
+  if (element.points && element.points.length > 0) {
+    let localMinX = Number.POSITIVE_INFINITY;
+    let localMinY = Number.POSITIVE_INFINITY;
+    let localMaxX = Number.NEGATIVE_INFINITY;
+    let localMaxY = Number.NEGATIVE_INFINITY;
+    for (const point of element.points) {
+      localMinX = Math.min(localMinX, point[0]);
+      localMinY = Math.min(localMinY, point[1]);
+      localMaxX = Math.max(localMaxX, point[0]);
+      localMaxY = Math.max(localMaxY, point[1]);
+    }
+    minX = element.x + localMinX;
+    minY = element.y + localMinY;
+    maxX = element.x + localMaxX;
+    maxY = element.y + localMaxY;
+  }
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+  let dx = x - centerX;
+  let dy = y - centerY;
+  if (element.angle) {
+    const cos = Math.cos(-element.angle);
+    const sin = Math.sin(-element.angle);
+    const rotatedX = dx * cos - dy * sin;
+    dy = dx * sin + dy * cos;
+    dx = rotatedX;
+  }
+  const pad = 8;
+  return (
+    Math.abs(dx) <= (maxX - minX) / 2 + pad &&
+    Math.abs(dy) <= (maxY - minY) / 2 + pad
+  );
 }
 
 function recoveryLabel(value: string): string {
@@ -128,6 +186,9 @@ export default function App() {
   const [desktopAvailable] = useState(isTauriRuntime);
   const [windowStatus, setWindowStatus] = useState<WindowStatus | null>(null);
   const [desktopBusy, setDesktopBusy] = useState(false);
+  const [surfaceStatus, setSurfaceStatus] = useState<DesktopSurfaceStatus | null>(null);
+  const [surfaceBusy, setSurfaceBusy] = useState(false);
+  const [canvasMenu, setCanvasMenu] = useState<{ x: number; y: number } | null>(null);
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [autostartBusy, setAutostartBusy] = useState(false);
   const [hotkeyFailures, setHotkeyFailures] = useState<string[]>([]);
@@ -485,6 +546,30 @@ export default function App() {
     });
   }, [push]);
 
+  const startDrawing = useCallback(() => {
+    const api = excalidrawRef.current;
+    if (!api) return;
+    api.updateScene({
+      appState: {
+        currentItemStrokeColor:
+          settingsRef.current.theme === "dark" ? "#e6e9f2" : "#1e1e1e",
+        currentItemStrokeWidth: 2,
+        currentItemOpacity: 100,
+        currentItemStrokeStyle: "solid",
+        showWelcomeScreen: false,
+      },
+    });
+    api.setActiveTool({ type: "freedraw" });
+    setCanvasMenu(null);
+  }, []);
+
+  const startText = useCallback(() => {
+    const api = excalidrawRef.current;
+    if (!api) return;
+    api.setActiveTool({ type: "text" });
+    setCanvasMenu(null);
+  }, []);
+
   const openBoard = useCallback(
     async (id: string) => {
       if (id === activeBoardRef.current?.id) {
@@ -786,22 +871,6 @@ export default function App() {
     });
   }, [updateSettings]);
 
-  const enterDesktopMode = useCallback(async () => {
-    if (!desktopAvailable) return;
-    setDesktopBusy(true);
-    try {
-      const status = await setDesktopMode(true);
-      setWindowStatus(status);
-      push("Desktop mode is on. Ctrl+Alt+D exits.", "info", {
-        duration: 3200,
-      });
-    } catch (error) {
-      reportError("Could not enter desktop mode", error);
-    } finally {
-      setDesktopBusy(false);
-    }
-  }, [desktopAvailable, push, reportError]);
-
   const toggleDesktopMode = useCallback(async () => {
     if (!desktopAvailable) return;
     setDesktopBusy(true);
@@ -834,6 +903,64 @@ export default function App() {
       setDesktopBusy(false);
     }
   }, [reportError]);
+
+  const enterDesktopCanvas = useCallback(async () => {
+    if (!desktopAvailable) return;
+    setSurfaceBusy(true);
+    try {
+      const status = await attachDesktopSurface();
+      setSurfaceStatus(status);
+      setWindowStatus(await getWindowStatus());
+      push(
+        "Desktop canvas is on. Edit notes directly on the desktop; right-click the background for Vanvas.",
+        "success",
+        { duration: 6500 },
+      );
+    } catch (error) {
+      reportError("Could not start the desktop canvas", error);
+      try {
+        setSurfaceStatus(await getDesktopSurfaceStatus());
+      } catch {
+        // The original error already describes the failure.
+      }
+    } finally {
+      setSurfaceBusy(false);
+    }
+  }, [desktopAvailable, push, reportError]);
+
+  const leaveDesktopCanvas = useCallback(async () => {
+    if (!desktopAvailable) return;
+    setSurfaceBusy(true);
+    try {
+      const status = await detachDesktopSurface();
+      setSurfaceStatus(status);
+      setWindowStatus(await getWindowStatus());
+      push("Back to the normal Vanvas window.", "info", { duration: 2600 });
+    } catch (error) {
+      reportError("Could not leave the desktop canvas", error);
+    } finally {
+      setSurfaceBusy(false);
+    }
+  }, [desktopAvailable, push, reportError]);
+
+  const toggleDesktopCanvas = useCallback(async () => {
+    if (surfaceStatus?.attached) await leaveDesktopCanvas();
+    else await enterDesktopCanvas();
+  }, [enterDesktopCanvas, leaveDesktopCanvas, surfaceStatus?.attached]);
+
+  const toggleSurfaceInteractive = useCallback(async () => {
+    if (!desktopAvailable || !surfaceStatus?.attached) return;
+    setSurfaceBusy(true);
+    try {
+      setSurfaceStatus(
+        await setDesktopSurfaceInteractive(!surfaceStatus.interactive),
+      );
+    } catch (error) {
+      reportError("Could not pause the desktop canvas", error);
+    } finally {
+      setSurfaceBusy(false);
+    }
+  }, [desktopAvailable, reportError, surfaceStatus?.attached, surfaceStatus?.interactive]);
 
   const toggleClickThrough = useCallback(async () => {
     if (!desktopAvailable) return;
@@ -905,7 +1032,14 @@ export default function App() {
       })
       .catch((error) => reportError("Could not read window state", error));
 
+    void getDesktopSurfaceStatus()
+      .then((status) => {
+        if (!disposed) setSurfaceStatus(status);
+      })
+      .catch((error) => reportError("Could not read the desktop canvas state", error));
+
     void subscribe<WindowStatus>(DESKTOP_EVENT.mode, setWindowStatus);
+    void subscribe<DesktopSurfaceStatus>(DESKTOP_EVENT.surface, setSurfaceStatus);
     void subscribe<boolean>(DESKTOP_EVENT.clickThrough, (enabled) => {
       setWindowStatus((current) =>
         current ? { ...current, clickThrough: enabled } : current,
@@ -924,6 +1058,121 @@ export default function App() {
       unlisteners.forEach((unlisten) => unlisten());
     };
   }, [desktopAvailable, openSettings, push, reportError, requestQuit]);
+
+  useEffect(() => {
+    if (!desktopAvailable) return;
+    let disposed = false;
+    let unlisten: UnlistenFn | undefined;
+    // Chromium drops posted wheel input because the desktop list view is above
+    // the canvas when it resolves the window under the cursor. The native host
+    // classifies the wheel and sends it here so the page can dispatch it at the
+    // real cursor position.
+    void onDesktopEvent<DesktopWheel>(DESKTOP_EVENT.wheel, (wheel) => {
+      const scale = window.devicePixelRatio || 1;
+      const x = wheel.x / scale;
+      const y = wheel.y / scale;
+      const target = document.elementFromPoint(x, y);
+      if (!target) return;
+      document.dispatchEvent(
+        new PointerEvent("pointermove", {
+          clientX: x,
+          clientY: y,
+          bubbles: true,
+          pointerId: 1,
+          pointerType: "mouse",
+        }),
+      );
+      target.dispatchEvent(
+        new WheelEvent("wheel", {
+          clientX: x,
+          clientY: y,
+          deltaX: -wheel.deltaX / 1.2,
+          deltaY: -wheel.deltaY / 1.2,
+          ctrlKey: wheel.ctrl,
+          shiftKey: wheel.shift,
+          altKey: wheel.alt,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    })
+      .then((stop) => {
+        if (disposed) stop();
+        else unlisten = stop;
+      })
+      .catch((error) => {
+        if (!disposed) reportError("Could not listen for desktop wheel input", error);
+      });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [desktopAvailable, reportError]);
+
+  useEffect(() => {
+    if (!desktopAvailable || boot.kind !== "ready") return;
+    const shell = document.querySelector<HTMLElement>(".canvas-shell");
+    if (!shell) return;
+    const handler = (event: MouseEvent) => {
+      if (event.button !== 2 || event.altKey) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (!target.closest(".excalidraw") || !target.closest("canvas")) return;
+      const api = excalidrawRef.current;
+      if (!api) return;
+      const appState = api.getAppState();
+      let scenePoint: { x: number; y: number };
+      try {
+        scenePoint = viewportCoordsToSceneCoords(
+          { clientX: event.clientX, clientY: event.clientY },
+          appState,
+        );
+      } catch {
+        return;
+      }
+      const hitsElement = api
+        .getSceneElements()
+        .some((element) =>
+          elementContainsPoint(element as unknown as HitBox, scenePoint.x, scenePoint.y),
+        );
+      if (hitsElement) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const menuWidth = 244;
+      const menuHeight = 392;
+      setCanvasMenu({
+        x: Math.max(8, Math.min(event.clientX, window.innerWidth - menuWidth - 8)),
+        y: Math.max(8, Math.min(event.clientY, window.innerHeight - menuHeight - 8)),
+      });
+    };
+    shell.addEventListener("contextmenu", handler, true);
+    return () => shell.removeEventListener("contextmenu", handler, true);
+  }, [boot.kind, desktopAvailable]);
+
+  useEffect(() => {
+    if (!canvasMenu) return;
+    const closeOnPointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest(".canvas-menu")) return;
+      setCanvasMenu(null);
+    };
+    const closeOnKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setCanvasMenu(null);
+    };
+    const close = () => setCanvasMenu(null);
+    window.addEventListener("pointerdown", closeOnPointer, true);
+    window.addEventListener("keydown", closeOnKey, true);
+    window.addEventListener("blur", close);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("pointerdown", closeOnPointer, true);
+      window.removeEventListener("keydown", closeOnKey, true);
+      window.removeEventListener("blur", close);
+      window.removeEventListener("resize", close);
+    };
+  }, [canvasMenu]);
 
   useEffect(() => {
     if (!desktopAvailable) return;
@@ -1026,6 +1275,7 @@ export default function App() {
   }
 
   const desktopMode = windowStatus?.desktopMode ?? false;
+  const surfaceMode = surfaceStatus?.attached ?? false;
   const activeBackground = activeBoard
     ? savedBackground(
         activeBoard.scene,
@@ -1034,8 +1284,12 @@ export default function App() {
     : backgroundFor(settings.defaultBackground);
 
   return (
-    <div className={`app ${desktopMode ? "app--desktop" : ""}`}>
-      {!desktopMode && (
+    <div
+      className={`app ${desktopMode ? "app--desktop" : ""} ${
+        surfaceMode ? "app--surface" : ""
+      }`}
+    >
+      {!desktopMode && !surfaceMode && (
         <TopBar
           boardName={activeBoard?.name ?? "Untitled board"}
           saveState={saveState}
@@ -1047,7 +1301,7 @@ export default function App() {
           onActivateHighlighter={activateHighlighter}
           onToggleTheme={toggleTheme}
           onOpenSettings={openSettings}
-          onToggleDesktop={() => void enterDesktopMode()}
+          onToggleDesktop={() => void enterDesktopCanvas()}
           onRetrySave={retrySave}
         />
       )}
@@ -1143,11 +1397,27 @@ export default function App() {
                   <MainMenu.Separator />
                   <MainMenu.Item
                     icon={<Icon name="monitor" size={16} />}
-                    onSelect={() => void toggleDesktopMode()}
-                    shortcut="Ctrl+Alt+D"
+                    onSelect={() => void toggleDesktopCanvas()}
+                    shortcut="Ctrl+Alt+W"
+                    disabled={
+                      surfaceBusy ||
+                      surfaceStatus?.supported === false ||
+                      surfaceStatus?.disabled === true
+                    }
                   >
-                    {desktopMode ? "Exit desktop mode" : "Desktop mode"}
+                    {surfaceMode
+                      ? "Return to normal window"
+                      : "Desktop canvas behind icons"}
                   </MainMenu.Item>
+                  {!surfaceMode && (
+                    <MainMenu.Item
+                      icon={<Icon name="monitor" size={16} />}
+                      onSelect={() => void toggleDesktopMode()}
+                      shortcut="Ctrl+Alt+D"
+                    >
+                      {desktopMode ? "Exit legacy desktop mode" : "Legacy desktop mode"}
+                    </MainMenu.Item>
+                  )}
                   <MainMenu.Item
                     icon={<Icon name="close" size={16} />}
                     onSelect={() => void hideCanvas()}
@@ -1200,7 +1470,7 @@ export default function App() {
                 </WelcomeScreen.Center.Menu>
                 <p className="welcome-hint">
                   {desktopAvailable
-                    ? "Scroll to pan · Ctrl+Scroll to zoom · Ctrl+Alt+B hides the canvas"
+                    ? "Right-click for Vanvas · Ctrl+Alt+W desktop canvas · Ctrl+Alt+B hides the canvas"
                     : "Scroll to pan · Ctrl+Scroll to zoom"}
                 </p>
               </WelcomeScreen.Center>
@@ -1217,6 +1487,120 @@ export default function App() {
           onToggleClickThrough={() => void toggleClickThrough()}
           onOpenBoards={() => void openBoardLibrary()}
         />
+      )}
+
+      {surfaceMode && (
+        <SurfaceHint
+          interactive={surfaceStatus?.interactive ?? true}
+          iconGeometry={surfaceStatus?.iconGeometry ?? "pending"}
+          warning={surfaceStatus?.warning ?? null}
+          busy={surfaceBusy}
+          onReturn={() => void leaveDesktopCanvas()}
+          onToggleInteractive={() => void toggleSurfaceInteractive()}
+          onOpenBoards={() => void openBoardLibrary()}
+        />
+      )}
+
+      {canvasMenu && (
+        <div
+          className="canvas-menu"
+          role="menu"
+          aria-label="Vanvas canvas menu"
+          style={{ left: canvasMenu.x, top: canvasMenu.y }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className="canvas-menu__item"
+            onClick={() => {
+              addSticky();
+              setCanvasMenu(null);
+            }}
+          >
+            <Icon name="sticky" size={16} />
+            New sticky note
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="canvas-menu__item"
+            onClick={() => {
+              activateHighlighter();
+              setCanvasMenu(null);
+            }}
+          >
+            <Icon name="highlighter" size={16} />
+            Highlighter
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="canvas-menu__item"
+            onClick={startDrawing}
+          >
+            <Icon name="pencil" size={16} />
+            Draw
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="canvas-menu__item"
+            onClick={startText}
+          >
+            <Icon name="keyboard" size={16} />
+            Text
+          </button>
+          <div className="canvas-menu__separator" role="separator" />
+          <button
+            type="button"
+            role="menuitem"
+            className="canvas-menu__item"
+            onClick={() => {
+              setCanvasMenu(null);
+              void openBoardLibrary();
+            }}
+          >
+            <Icon name="boards" size={16} />
+            Boards…
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="canvas-menu__item"
+            onClick={() => {
+              setCanvasMenu(null);
+              openSettings();
+            }}
+          >
+            <Icon name="settings" size={16} />
+            Vanvas settings…
+          </button>
+          <div className="canvas-menu__separator" role="separator" />
+          <button
+            type="button"
+            role="menuitem"
+            className="canvas-menu__item"
+            onClick={() => {
+              setCanvasMenu(null);
+              void toggleDesktopCanvas();
+            }}
+          >
+            <Icon name="monitor" size={16} />
+            {surfaceMode ? "Return to window" : "Desktop canvas"}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="canvas-menu__item"
+            onClick={() => {
+              setCanvasMenu(null);
+              void hideCanvas();
+            }}
+          >
+            <Icon name="close" size={16} />
+            Hide canvas
+          </button>
+        </div>
       )}
 
       <BoardLibrary
@@ -1254,6 +1638,8 @@ export default function App() {
         boardBackground={activeBackground}
         desktopAvailable={desktopAvailable}
         desktopMode={desktopMode}
+        surfaceStatus={surfaceStatus}
+        surfaceBusy={surfaceBusy}
         autostart={autostart}
         autostartBusy={autostartBusy}
         hotkeyFailures={hotkeyFailures}
@@ -1272,6 +1658,9 @@ export default function App() {
           });
         }}
         onAutostartChange={(enabled) => void handleAutostart(enabled)}
+        onEnterSurface={() => void enterDesktopCanvas()}
+        onLeaveSurface={() => void leaveDesktopCanvas()}
+        onToggleSurfaceInteractive={() => void toggleSurfaceInteractive()}
         onToggleDesktop={() => void toggleDesktopMode()}
         onRevealDataDir={() => void revealData()}
         onImport={() => void performImport()}

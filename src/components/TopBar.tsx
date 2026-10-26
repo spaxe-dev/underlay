@@ -135,8 +135,8 @@ export function TopBar({
             type="button"
             className="icon-button"
             onClick={onToggleDesktop}
-            aria-label="Enter desktop mode"
-            title="Desktop mode · Ctrl+Alt+D"
+            aria-label="Open the desktop canvas"
+            title="Desktop canvas behind icons · Ctrl+Alt+W"
           >
             <Icon name="monitor" size={18} />
           </button>

@@ -5,15 +5,17 @@ import type {
   Settings,
   StickyColor,
   ThemeMode,
+  StartupSurface,
 } from "../types";
 
 export const DEFAULT_SETTINGS: Settings = {
   schemaVersion: 1,
-  theme: "light",
-  defaultBackground: "paper",
-  stickyColor: "butter",
+  theme: "dark",
+  defaultBackground: "slate",
+  stickyColor: "lavender",
   closeToTray: true,
   lastBoardId: null,
+  startupSurface: "window",
 };
 
 export const BOARD_BACKGROUNDS: Record<
@@ -24,21 +26,22 @@ export const BOARD_BACKGROUNDS: Record<
   white: { label: "White", color: "#FFFFFF", darkCanvas: false },
   mist: { label: "Mist", color: "#EDF2EF", darkCanvas: false },
   blueprint: { label: "Blueprint", color: "#E6EEF5", darkCanvas: false },
-  slate: { label: "Slate", color: "#1E2023", darkCanvas: true },
+  slate: { label: "Night", color: "#101522", darkCanvas: true },
 };
 
 export const STICKY_PALETTES: Record<
   StickyColor,
   { label: string; fill: string; border: string; ink: string }
 > = {
-  butter: { label: "Butter", fill: "#FFE7A0", border: "#D8B64B", ink: "#453711" },
-  mint: { label: "Mint", fill: "#CFEDDC", border: "#7DBA9D", ink: "#183D2E" },
-  rose: { label: "Rose", fill: "#F8D5DE", border: "#D599A7", ink: "#48202A" },
-  lavender: { label: "Lavender", fill: "#E4DCF5", border: "#A79AD3", ink: "#2C2244" },
-  sky: { label: "Sky", fill: "#D6E8F6", border: "#8DB6D4", ink: "#1A3344" },
+  butter: { label: "Butter", fill: "#E8D9A8", border: "#C3B176", ink: "#453C1E" },
+  mint: { label: "Mint", fill: "#C6DDD0", border: "#88AC97", ink: "#1B3A2A" },
+  rose: { label: "Rose", fill: "#E7CBD2", border: "#B98E9B", ink: "#472630" },
+  lavender: { label: "Periwinkle", fill: "#D3CEEE", border: "#9C93C9", ink: "#2A2545" },
+  sky: { label: "Sky", fill: "#C6DCE8", border: "#86A9BC", ink: "#17313D" },
 };
 
 const THEMES: ThemeMode[] = ["light", "dark"];
+const STARTUP_SURFACES: StartupSurface[] = ["window", "tray", "canvas"];
 const BACKGROUND_KEYS = Object.keys(BOARD_BACKGROUNDS) as BoardBackground[];
 const STICKY_KEYS = Object.keys(STICKY_PALETTES) as StickyColor[];
 
@@ -66,6 +69,9 @@ export function normalizeSettings(raw: unknown): Settings {
       typeof value.lastBoardId === "string" && value.lastBoardId.length > 0
         ? value.lastBoardId
         : null,
+    startupSurface: STARTUP_SURFACES.includes(value.startupSurface as StartupSurface)
+      ? (value.startupSurface as StartupSurface)
+      : DEFAULT_SETTINGS.startupSurface,
   };
 }
 

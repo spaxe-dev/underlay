@@ -6,7 +6,7 @@ import {
   enable as enableAutostart,
   isEnabled as isAutostartEnabled,
 } from "@tauri-apps/plugin-autostart";
-import type { ThemeMode, WindowStatus } from "../types";
+import type { DesktopSurfaceStatus, ThemeMode, WindowStatus } from "../types";
 import { isTauriRuntime } from "../store/tauriBoardStore";
 
 export const DESKTOP_EVENT = {
@@ -16,7 +16,19 @@ export const DESKTOP_EVENT = {
   quitRequested: "vanvas://quit-requested",
   secondInstance: "vanvas://second-instance",
   clickThrough: "vanvas://click-through",
+  surface: "vanvas://surface",
+  wheel: "vanvas://desktop-wheel",
 } as const;
+
+export interface DesktopWheel {
+  x: number;
+  y: number;
+  deltaX: number;
+  deltaY: number;
+  ctrl: boolean;
+  shift: boolean;
+  alt: boolean;
+}
 
 export function isDesktopRuntime(): boolean {
   return isTauriRuntime();
@@ -32,6 +44,26 @@ export async function setDesktopMode(enabled: boolean): Promise<WindowStatus> {
 
 export async function setClickThrough(enabled: boolean): Promise<WindowStatus> {
   return invoke<WindowStatus>("set_click_through_command", { enabled });
+}
+
+export async function getDesktopSurfaceStatus(): Promise<DesktopSurfaceStatus> {
+  return invoke<DesktopSurfaceStatus>("get_desktop_surface_status");
+}
+
+export async function attachDesktopSurface(): Promise<DesktopSurfaceStatus> {
+  return invoke<DesktopSurfaceStatus>("attach_desktop_surface");
+}
+
+export async function detachDesktopSurface(): Promise<DesktopSurfaceStatus> {
+  return invoke<DesktopSurfaceStatus>("detach_desktop_surface");
+}
+
+export async function setDesktopSurfaceInteractive(
+  enabled: boolean,
+): Promise<DesktopSurfaceStatus> {
+  return invoke<DesktopSurfaceStatus>("set_desktop_surface_interactive", {
+    enabled,
+  });
 }
 
 export async function hideMainWindow(): Promise<void> {

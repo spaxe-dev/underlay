@@ -47,6 +47,7 @@ describe("normalizeSettings", () => {
         stickyColor: "mint",
         closeToTray: false,
         lastBoardId: "board-1",
+        startupSurface: "canvas",
       }),
     ).toEqual({
       schemaVersion: 1,
@@ -55,7 +56,17 @@ describe("normalizeSettings", () => {
       stickyColor: "mint",
       closeToTray: false,
       lastBoardId: "board-1",
+      startupSurface: "canvas",
     });
+  });
+
+  it("defaults to the dark night canvas and a normal window", () => {
+    expect(DEFAULT_SETTINGS.theme).toBe("dark");
+    expect(DEFAULT_SETTINGS.defaultBackground).toBe("slate");
+    expect(DEFAULT_SETTINGS.startupSurface).toBe("window");
+    expect(normalizeSettings({ startupSurface: "elsewhere" }).startupSurface).toBe(
+      "window",
+    );
   });
 });
 
@@ -102,7 +113,9 @@ describe("board helpers", () => {
 
   it("maps backgrounds to colors and theme defaults", () => {
     expect(backgroundFor("paper")).toBe("#F7F3EA");
-    expect(themeForNewBoard(DEFAULT_SETTINGS)).toBe("#F7F3EA");
+    expect(backgroundFor("slate")).toBe("#101522");
+    expect(themeForNewBoard(DEFAULT_SETTINGS)).toBe("#101522");
+    expect(isDarkBackground("#101522")).toBe(true);
     expect(isDarkBackground("#1E2023")).toBe(true);
     expect(isDarkBackground("#F7F3EA")).toBe(false);
     expect(isDarkBackground("not-a-color")).toBe(false);
