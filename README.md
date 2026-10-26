@@ -1,0 +1,173 @@
+# Vanvas
+
+A local-first infinite whiteboard that lives on a Windows desktop. Vanvas wraps
+the MIT-licensed Excalidraw engine in a Tauri 2 desktop shell, adds automatic
+local persistence and recovery, and can sit behind your normal windows as a
+desktop canvas without replacing Explorer or modifying the shell.
+
+Version: 0.1.0. This is a private build; it has not been published or released.
+
+## What works
+
+- Infinite canvas with pan/zoom, freehand pen and a highlighter action, shapes,
+  lines, and bound arrows.
+- Sticky notes and direct text editing, selection, move, resize, rotate, group,
+  duplicate, delete, undo/redo.
+- Clipboard text/image paste, Excalidraw scene import/export, Vanvas board
+  import/export, and PNG export.
+- Multiple boards with rename, duplicate, delete-to-trash, and a board library.
+- Debounced autosave, atomic writes, previous-version backups, rotating snapshots,
+  interrupted-save and corrupt-file recovery, and a close-time save handshake.
+- Light/dark themes, five board backgrounds, five sticky palettes.
+- Windows presentation: normal window, always-on-bottom desktop mode, click-through,
+  global show/hide, tray, single instance, and opt-in launch at login.
+- Browser preview fallback using localStorage for development.
+
+## Prerequisites
+
+- Windows 10/11 with Microsoft Edge WebView2 Runtime (normally present).
+- Node.js 22+ and npm.
+- Rust stable with the MSVC toolchain plus Visual Studio C++ build tools for the
+  desktop shell. The verified build used rustc 1.98.1 MSVC.
+- Git Bash is the supported shell for the helper scripts.
+
+## First-time setup (keeps caches and builds on D:)
+
+```bash
+cd /d/Projects/vanvas
+source scripts/env.sh
+npm ci
+```
+
+`scripts/env.sh` sets `TEMP`/`TMP`/`TMPDIR`, the npm cache, `CARGO_HOME`,
+`CARGO_TARGET_DIR`, the WebView2 profile, and `VANVAS_DATA_DIR` to locations under
+`D:\Projects\vanvas`. Run it in every new shell before building or testing.
+
+## Run
+
+Browser preview (localStorage storage, no desktop controls):
+
+```bash
+source scripts/env.sh
+npm run dev
+```
+
+Desktop development build (starts Vite and the Tauri window):
+
+```bash
+source scripts/env.sh
+npm run desktop:dev
+```
+
+## Controls
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+S` | Save now and show confirmation |
+| `Ctrl+,` | Open settings |
+| `Ctrl+Alt+B` | Show/hide the canvas (global) |
+| `Ctrl+Alt+D` | Toggle desktop mode (global) |
+| `Ctrl+Alt+X` | Toggle click-through in desktop mode (global) |
+
+The tray menu exposes the same window actions plus Settings and Quit. Launch at
+login is off until explicitly enabled in Settings. The highlighter button in the
+top bar (also in the app menu) selects a wide, translucent yellow freehand stroke.
+
+## Data location
+
+Packaged builds use, in order:
+
+1. `VANVAS_DATA_DIR` if set.
+2. `D:\Vanvas` if `D:` exists.
+3. `%LOCALAPPDATA%\Vanvas` as a last resort.
+
+Development uses `D:\Projects\vanvas\userdata`; desktop end-to-end tests use
+`D:\Projects\vanvas\userdata\desktop-e2e`. Boards are plain versioned JSON under
+`boards/`, with `backups/`, `trash/`, `logs/`, `exports/`, and settings files
+beside them. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the format and
+recovery rules.
+
+## Test and verify
+
+```bash
+source scripts/env.sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:rust
+```
+
+End-to-end tests:
+
+```bash
+# Browser: start `npm run dev` in another terminal first.
+npm run e2e
+
+# Desktop: build the debug app once, keep `npm run dev` running, then:
+npm run desktop:e2e
+
+# Packaged executable smoke test after `npm run desktop:build`:
+npm run desktop:smoke
+```
+
+The browser harness uses headless Microsoft Edge over CDP. The desktop harness
+drives the real WebView2 through a remote-debugging port and verifies window
+styles with Win32 APIs. Final verified results: 32 unit tests, 12 Rust tests,
+47 browser checks, 22 desktop checks, and 10 packaged-release checks, all passing;
+typecheck and lint are clean. Results and exact evidence are recorded in
+[docs/FINAL_REPORT.md](docs/FINAL_REPORT.md).
+
+For the desktop harness, build the dev-mode debug binary after the dev server is
+running:
+
+```bash
+source scripts/env.sh
+cargo build --manifest-path src-tauri/Cargo.toml
+npm run desktop:e2e
+```
+
+## Build a Windows package
+
+```bash
+source scripts/env.sh
+npm run desktop:build
+```
+
+This produces:
+
+- `build/tauri-target/release/vanvas.exe` (verified by the packaged smoke test).
+- `build/tauri-target/release/bundle/nsis/Vanvas_0.1.0_x64-setup.exe`
+  (unsigned, per-user; built but not installed or published).
+
+Exact sizes and hashes are in [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md).
+Nothing is published.
+
+## Known limitations
+
+- Desktop mode uses an always-on-bottom window, not a wallpaper/Explorer hook.
+  Desktop icons stay behind the canvas visually; click-through makes them usable
+  but does not move them in front.
+- Multi-monitor desktop mode has not been tested on a multi-display system.
+- Rotation, clipboard text/image paste, and image insertion are provided by the
+  Excalidraw engine but were not individually automated in this build's tests.
+- The packaged content security policy is still Tauri's default and needs
+  hardening.
+- The built NSIS installer is unsigned and has not been installed or tested on a
+  clean machine. WebView2 absence is untested.
+- Font license notices must be assembled before any public redistribution.
+- No automatic updater, code signing, or public installer release is included.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Dependency and license audit](docs/DEPENDENCY_AUDIT.md)
+- [Progress](docs/PROGRESS.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Final report](docs/FINAL_REPORT.md)
+
+## License status
+
+No project license has been declared and no public release is authorized. The
+runtime dependencies are MIT/Apache-2.0 (see the dependency audit). Excalidraw
+font assets need per-font license verification before distribution.
