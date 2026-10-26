@@ -278,6 +278,9 @@ async function main() {
       title: document.title,
       boardName: document.querySelector(".board-title__name")?.textContent,
       canvas: Boolean(document.querySelector("canvas")),
+      highlighter: Boolean(
+        document.querySelector('[aria-label="Activate highlighter"]'),
+      ),
     }));
     log(`INFO  release URL ${boot.href}`);
     check(
@@ -289,6 +292,10 @@ async function main() {
       "the packaged frontend is embedded (not the Vite dev server)",
       !/localhost:1420|127\.0\.0\.1:1420/.test(boot.href),
       boot.href,
+    );
+    check(
+      "the release build includes the highlighter action",
+      boot.highlighter,
     );
 
     const board = await waitFor("the initial board file on disk", async () => {
