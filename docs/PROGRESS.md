@@ -2,7 +2,31 @@
 
 Last updated: 2026-10-26 (IST)
 
-## Status snapshot
+## Desktop canvas program (current)
+
+The project is now in the requested follow-on program: make Vanvas editable
+directly on the Windows desktop, behind the icons, without wallpaper/editor
+switching.
+
+- **Phase 0 (isolated native POC): complete and verified on build 26300.**
+  A Rust POC at `experiments/desktop-host` hosts a DXGI/Direct2D surface as a
+  plain child of WorkerW below `SHELLDLL_DefView`. The self-test passed 24/24
+  checks with icons visible (23/23 plus one intentional skip with icons hidden),
+  including exact on-screen pixels, taskbar z-order, real icon click-through,
+  canvas drag, keyboard delivery, Vanvas right-click menu, real Alt+right-click
+  shell menu, and clean teardown. GDI child painting and layered
+  `UpdateLayeredWindow` were tried and do not composite on this "raised desktop"
+  build. See `docs/DESKTOP_SURFACE_POC.md`.
+- **Phase 1 (Tauri integration): in progress.** Next: reparent the existing
+  Tauri window/WebView2 under WorkerW, preserve the single Excalidraw engine and
+  storage, add icon-aware input routing and focus/IME handling, then exercise
+  Explorer restart and display changes. No production behavior has been changed
+  yet; the existing verified desktop mode remains the fallback.
+
+Checkpoint: Phase 0 is recorded in a local commit containing the experiment and
+these documentation updates. No production source has changed.
+
+## Prior build status snapshot
 
 - **Complete for the requested single-machine, local-first build.**
 - P0 core canvas, P1 Windows desktop experience, and P2 depth features are

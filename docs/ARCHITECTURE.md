@@ -30,10 +30,13 @@ In scope:
   opt-in launch at login, and a normal-window fallback.
 - Local-only operation with no telemetry or cloud dependency.
 
-Out of scope for this build:
+Out of scope for the original build (the desktop canvas program now reopens the
+wallpaper-layer item):
 
 - Collaboration, accounts, sync, mobile, and macOS/Linux packaging.
-- Replacing Explorer or running underneath desktop icons at the wallpaper layer.
+- Replacing Explorer. The desktop canvas program targets a child surface between
+  the wallpaper and `SHELLDLL_DefView`; Explorer still owns icons, taskbar, Start,
+  and shell menus.
 - Shell extensions, registry modifications outside an explicit launch-at-login
   opt-in, or permanent input capture.
 - Public release or installer distribution (not authorized by the build brief).
@@ -267,12 +270,42 @@ enabled by an explicit toggle. The autostart entry passes `--autostart`, which
 starts the process quietly in the tray. Nothing is written to startup
 configuration at install or first launch.
 
+### Desktop canvas program (Phase 1, not shipped)
+
+The follow-on program replaces the always-on-bottom window with a surface
+between the wallpaper and desktop icons. Phase 0 is verified; production
+integration has not landed.
+
+Verified Phase 0 technique on Windows build 26300:
+
+- `Progman` has `WS_EX_NOREDIRECTIONBITMAP`; `SHELLDLL_DefView` is a layered
+  direct child; a WorkerW sibling sits below DefView. The classic GDI/child and
+  `UpdateLayeredWindow` paths composite nothing on this build.
+- A plain `WS_CHILD` of WorkerW placed at `HWND_TOP`, rendered by a DXGI
+  flip-model swap chain and Direct2D, composites exactly at the wallpaper layer
+  below icons and above the wallpaper.
+- A scoped `WH_MOUSE_LL` hook routes canvas input while passing icon regions to
+  Explorer; icon rectangles come from read-only cross-process
+  `LVM_GETITEMRECT`. Alt+right-click is left to Explorer so the real shell menu
+  appears.
+- Keyboard uses an attached-thread focus proxy in the POC; the production design
+  must move focus to the existing WebView2 instead.
+- Full report, evidence, and limits: `docs/DESKTOP_SURFACE_POC.md`.
+
+Planned Phase 1 shape: a native `desktop_surface` module in the Tauri crate
+reparents the existing main window (with its WebView2 child) under WorkerW
+instead of creating a second engine or webview, then adds lifecycle/recovery and
+keeps the current normal-window and always-on-bottom modes as fallbacks. Until
+that passes its tests, the documented window modes above remain the shipped
+behavior.
+
 ### Deliberate limitations
 
-- Desktop mode is not a wallpaper-layer integration. Desktop icons and windows
-  beneath the canvas are covered while the canvas is visible; click-through makes
-  them clickable, but they remain visually behind the canvas. This is the
-  non-invasive trade-off chosen over Explorer/WorkerW hooks.
+- In the shipped build, desktop mode is not a wallpaper-layer integration.
+  Desktop icons and windows beneath the canvas are covered while the canvas is
+  visible; click-through makes them clickable, but they remain visually behind
+  the canvas. The desktop canvas program above is the path to change this; it is
+  not yet part of the application.
 - Desktop mode maximizes on the monitor that currently contains the window; the
   harness verified a single-monitor work area. Moving between monitors is
   supported by the OS window model but was not independently exercised in tests.

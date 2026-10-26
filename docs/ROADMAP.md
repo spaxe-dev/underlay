@@ -6,6 +6,34 @@ Priority order is intentional: correctness and data safety before presentation,
 and presentation before optional polish. Status reflects what has been verified,
 not merely implemented.
 
+## Desktop canvas program (active)
+
+Goal: an editable Vanvas board directly on the Windows desktop behind the icons,
+with the shell (icons, taskbar, Start, apps) still usable and no routine
+wallpaper/editor switching.
+
+- [x] Phase 0 — isolated native POC on build 26300. DXGI/Direct2D surface under
+      `SHELLDLL_DefView` inside WorkerW; exact pixels, icon pass-through, canvas
+      click/drag, keyboard delivery, Vanvas right-click, real Alt+right-click
+      shell menu, clean teardown. 24/24 checks with icons visible. GDI and
+      `UpdateLayeredWindow` rejected by evidence. See
+      `docs/DESKTOP_SURFACE_POC.md`.
+- [ ] Phase 1 — integrate a native desktop-surface manager into Tauri and
+      reparent the existing window/WebView2; prove WebView2 rendering, input,
+      focus/IME, and teardown in the real app.
+- [ ] Input routing — icon-aware left/right routing, scoped hook only while
+      active, wheel/drag/capture, safe pass-through fallback.
+- [ ] Startup and recovery — no-flash sign-in, surface setting, safe mode,
+      Explorer restart, host destruction, monitor/DPI changes, sleep/lock,
+      bounded retries and backoff.
+- [ ] Dark bluish-black default theme for the desktop surface; optional themes
+      preserved.
+- [ ] Verification — native host lifecycle, Explorer restart, monitor/DPI,
+      autosave/recovery, cleanup, idle CPU/memory; full existing suites before
+      and after; rebuilt release smoke-tested but not installed or published.
+- [ ] Documentation — architecture, dependency audit, progress, final report,
+      and honest verified/unverified limits.
+
 ## P0 — Core whiteboard (verified)
 
 - [x] Real engine (Excalidraw 0.18.1) embedded in React/TypeScript.
@@ -57,8 +85,9 @@ dedicated highlighter tool. See `docs/FINAL_REPORT.md`.
 - [ ] Sign the NSIS installer and document install/uninstall/data retention.
 - [ ] Verify clean-machine launch with WebView2 present/missing.
 - [ ] Optional auto-update channel (requires signing keys and authorization).
-- [ ] Optional wallpaper-layer presentation; only if it can be done without
-      Explorer/WorkerW hacks or GPL-incompatible components.
+- [ ] Optional wallpaper-layer presentation — now the active desktop canvas
+      program above, not optional polish. Requires Phase 1 integration and
+      recovery work before it can replace the normal-window fallback.
 - [ ] Optional standalone portable build.
 
 Public release, package publication, and pushing to a remote require explicit
