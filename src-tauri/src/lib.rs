@@ -1,3 +1,4 @@
+mod desktop_surface;
 mod store;
 mod window;
 
@@ -5,6 +6,7 @@ use base64::Engine;
 use serde::Serialize;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 use window::{DeskState, HotkeyState};
 
@@ -121,7 +123,12 @@ fn get_app_info(app: AppHandle, data: State<'_, AppData>) -> AppInfo {
         version: app.package_info().version.to_string(),
         identifier: app.config().identifier.clone(),
         data_root: data.root.display().to_string(),
-        log_path: data.root.join("logs").join("vanvas.log").display().to_string(),
+        log_path: data
+            .root
+            .join("logs")
+            .join("vanvas.log")
+            .display()
+            .to_string(),
     }
 }
 
@@ -156,25 +163,20 @@ fn install_hotkeys(app: &tauri::App) {
     let state = app.state::<HotkeyState>();
     let shortcuts = [
         (
-            Shortcut::new(
-                Some(Modifiers::CONTROL | Modifiers::ALT),
-                Code::KeyB,
-            ),
+            Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyB),
             "Ctrl+Alt+B (show/hide)",
         ),
         (
-            Shortcut::new(
-                Some(Modifiers::CONTROL | Modifiers::ALT),
-                Code::KeyD,
-            ),
+            Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyD),
             "Ctrl+Alt+D (desktop mode)",
         ),
         (
-            Shortcut::new(
-                Some(Modifiers::CONTROL | Modifiers::ALT),
-                Code::KeyX,
-            ),
+            Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyX),
             "Ctrl+Alt+X (click-through)",
+        ),
+        (
+            Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyW),
+            "Ctrl+Alt+W (desktop canvas)",
         ),
     ];
 
@@ -183,7 +185,11 @@ fn install_hotkeys(app: &tauri::App) {
         if let Err(error) = app.global_shortcut().register(shortcut) {
             failures.push(format!("{label}: {error}"));
         } else {
-            store::append_log(&app.state::<AppData>().root, "info", &format!("Registered global hotkey {label}"));
+            store::append_log(
+                &app.state::<AppData>().root,
+                "info",
+                &format!("Registered global hotkey {label}"),
+            );
         }
     }
 }
@@ -192,8 +198,13 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
-    let toggle =
-        MenuItem::with_id(app, "toggle", "Show / hide canvas", true, Some("Ctrl+Alt+B"))?;
+    let toggle = MenuItem::with_id(
+        app,
+        "toggle",
+        "Show / hide canvas",
+        true,
+        Some("Ctrl+Alt+B"),
+    )?;
     let desktop = MenuItem::with_id(
         app,
         "desktop",
@@ -208,12 +219,21 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         true,
         Some("Ctrl+Alt+X"),
     )?;
+    let surface = MenuItem::with_id(
+        app,
+        "surface",
+        "Desktop canvas behind icons",
+        true,
+        Some("Ctrl+Alt+W"),
+    )?;
     let separator = PredefinedMenuItem::separator(app)?;
     let settings = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Vanvas", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
-        &[&toggle, &desktop, &click, &separator, &settings, &quit],
+        &[
+            &toggle, &desktop, &click, &surface, &separator, &settings, &quit,
+        ],
     )?;
 
     let mut builder = TrayIconBuilder::with_id("vanvas-tray")
@@ -233,6 +253,11 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
             }
             "click" => {
                 if let Err(error) = window::toggle_click_through(app) {
+                    window::notify_error(app, error);
+                }
+            }
+            "surface" => {
+                if let Err(error) = desktop_surface::toggle(app) {
                     window::notify_error(app, error);
                 }
             }
@@ -285,7 +310,13 @@ pub fn run() {
             } else if shortcut.matches(modifiers, Code::KeyD) {
                 window::toggle_desktop_mode(app).map(|_| ())
             } else if shortcut.matches(modifiers, Code::KeyX) {
-                window::toggle_click_through(app).map(|_| ())
+                if desktop_surface::is_attached() {
+                    desktop_surface::toggle_interactive(app).map(|_| ())
+                } else {
+                    window::toggle_click_through(app).map(|_| ())
+                }
+            } else if shortcut.matches(modifiers, Code::KeyW) {
+                desktop_surface::toggle(app).map(|_| ())
             } else {
                 Ok(())
             };
@@ -331,16 +362,58 @@ pub fn run() {
                     root.display()
                 ),
             );
+            let safe_mode = std::env::args().any(|argument| argument == "--safe-mode")
+                || std::env::var_os("VANVAS_SAFE_MODE").is_some();
+            if safe_mode {
+                desktop_surface::set_disabled(true);
+                store::append_log(
+                    &root,
+                    "warn",
+                    "Safe mode: desktop canvas disabled and normal window used.",
+                );
+            }
+            let autostart = std::env::args().any(|argument| argument == "--autostart");
+            let startup_surface = if safe_mode {
+                "window"
+            } else {
+                match store::read_settings(&root)
+                    .get("startupSurface")
+                    .and_then(Value::as_str)
+                {
+                    Some("canvas") => "canvas",
+                    Some("tray") => "tray",
+                    _ => "window",
+                }
+            };
             if let Err(error) = setup_tray(app) {
                 store::append_log(&root, "warn", &format!("Tray icon unavailable: {error}"));
             }
             install_hotkeys(app);
-            // Launch-at-login passes --autostart so sign-in stays quiet in the
-            // tray. Ordinary launches still present the window immediately.
-            let autostart = std::env::args().any(|argument| argument == "--autostart");
-            if let Some(window) = app.get_webview_window("main") {
-                if !autostart {
-                    let _ = window.show();
+            desktop_surface::start(app.handle().clone());
+            match startup_surface {
+                "canvas" => {
+                    // The webview is created while the window is still hidden so
+                    // sign-in attaches without flashing an editor window.
+                    let handle = app.handle().clone();
+                    std::thread::spawn(move || {
+                        let result =
+                            desktop_surface::attach_when_ready(&handle, Duration::from_secs(20));
+                        if let Err(error) = result {
+                            if let Some(window) = handle.get_webview_window("main") {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                            }
+                            window::notify_error(&handle, format!("Desktop canvas startup fell back to the normal window: {error}"));
+                        }
+                    });
+                }
+                "tray" => {}
+                _ => {
+                    if let Some(window) = app.get_webview_window("main") {
+                        if !autostart || safe_mode {
+                            let _ = window.show();
+                        }
+                    }
                 }
             }
             Ok(())
@@ -379,9 +452,46 @@ pub fn run() {
             window::toggle_main_window,
             window::quit_app,
             window::get_hotkey_failures,
+            desktop_surface::get_desktop_surface_status,
+            desktop_surface::attach_desktop_surface,
+            desktop_surface::detach_desktop_surface,
+            desktop_surface::set_desktop_surface_interactive,
+            #[cfg(debug_assertions)]
+            desktop_surface::simulate_window_loss,
+            #[cfg(all(debug_assertions, windows))]
+            desktop_surface::debug_focus_canvas,
+            #[cfg(all(debug_assertions, windows))]
+            desktop_surface::debug_key_stats,
+            #[cfg(all(debug_assertions, windows))]
+            desktop_surface::debug_input_stats,
+            #[cfg(all(debug_assertions, windows))]
+            desktop_surface::debug_icon_regions,
         ]);
 
-    builder
-        .run(tauri::generate_context!())
-        .expect("error while running Vanvas");
+    let app = builder
+        .build(tauri::generate_context!())
+        .expect("error while building Vanvas");
+    app.run(|app_handle, event| match event {
+        tauri::RunEvent::WindowEvent {
+            label,
+            event: tauri::WindowEvent::Destroyed,
+            ..
+        } if label == "main" => {
+            desktop_surface::note_window_destroyed(app_handle);
+        }
+        tauri::RunEvent::ExitRequested { code, api, .. } => {
+            // Explorer destroys the canvas window when it restarts. Keep the
+            // process alive so the window can be rebuilt, unless the user
+            // explicitly asked to quit.
+            if code.is_none()
+                && (desktop_surface::is_window_lost()
+                    || desktop_surface::is_recovering()
+                    || desktop_surface::is_staying_in_tray())
+            {
+                api.prevent_exit();
+            }
+        }
+        tauri::RunEvent::Exit => desktop_surface::shutdown(),
+        _ => {}
+    });
 }

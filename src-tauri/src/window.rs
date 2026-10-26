@@ -90,6 +90,9 @@ fn disable_click_through(app: &AppHandle) -> Result<bool, String> {
 }
 
 pub fn set_desktop_mode(app: &AppHandle, enabled: bool) -> Result<WindowStatus, String> {
+    if crate::desktop_surface::is_attached() {
+        return Err("Turn off the desktop canvas before using the legacy desktop mode.".into());
+    }
     let state = app.state::<DeskState>();
     let window = main_window(app)?;
     let currently_enabled = state.desktop_mode.load(Ordering::SeqCst);
@@ -163,6 +166,12 @@ pub fn set_desktop_mode(app: &AppHandle, enabled: bool) -> Result<WindowStatus, 
 }
 
 pub fn set_click_through(app: &AppHandle, enabled: bool) -> Result<WindowStatus, String> {
+    if crate::desktop_surface::is_attached() {
+        return Err(
+            "Click-through applies to the legacy desktop mode; use the desktop canvas interaction toggle instead."
+                .into(),
+        );
+    }
     let state = app.state::<DeskState>();
     if enabled && !state.desktop_mode.load(Ordering::SeqCst) {
         return Err("Click-through is only available in desktop mode.".into());
@@ -180,6 +189,9 @@ pub fn set_click_through(app: &AppHandle, enabled: bool) -> Result<WindowStatus,
 }
 
 pub fn hide_window(app: &AppHandle) -> Result<(), String> {
+    if crate::desktop_surface::is_attached() {
+        crate::desktop_surface::detach(app)?;
+    }
     let window = main_window(app)?;
     disable_click_through(app)?;
     window
@@ -190,6 +202,10 @@ pub fn hide_window(app: &AppHandle) -> Result<(), String> {
 }
 
 pub fn show_window(app: &AppHandle) -> Result<(), String> {
+    crate::desktop_surface::cancel_recovery();
+    if crate::desktop_surface::is_attached() {
+        crate::desktop_surface::detach(app)?;
+    }
     let window = main_window(app)?;
     disable_click_through(app)?;
     window
@@ -197,11 +213,7 @@ pub fn show_window(app: &AppHandle) -> Result<(), String> {
         .map_err(|e| format!("Could not show Vanvas: {e}"))?;
     let _ = window.unminimize();
     let _ = window.set_focus();
-    if app
-        .state::<DeskState>()
-        .desktop_mode
-        .load(Ordering::SeqCst)
-    {
+    if app.state::<DeskState>().desktop_mode.load(Ordering::SeqCst) {
         let _ = window.set_always_on_bottom(true);
     }
     emit_status(app);
@@ -209,6 +221,10 @@ pub fn show_window(app: &AppHandle) -> Result<(), String> {
 }
 
 pub fn toggle_window(app: &AppHandle) -> Result<(), String> {
+    if crate::desktop_surface::is_attached() {
+        crate::desktop_surface::detach(app)?;
+        return Ok(());
+    }
     let window = main_window(app)?;
     let visible = window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false);
     if visible {
@@ -224,7 +240,10 @@ pub fn toggle_desktop_mode(app: &AppHandle) -> Result<WindowStatus, String> {
 }
 
 pub fn toggle_click_through(app: &AppHandle) -> Result<WindowStatus, String> {
-    let enabled = app.state::<DeskState>().click_through.load(Ordering::SeqCst);
+    let enabled = app
+        .state::<DeskState>()
+        .click_through
+        .load(Ordering::SeqCst);
     set_click_through(app, !enabled)
 }
 
@@ -244,18 +263,12 @@ pub fn get_window_status(app: AppHandle) -> WindowStatus {
 }
 
 #[tauri::command]
-pub fn set_desktop_mode_command(
-    app: AppHandle,
-    enabled: bool,
-) -> Result<WindowStatus, String> {
+pub fn set_desktop_mode_command(app: AppHandle, enabled: bool) -> Result<WindowStatus, String> {
     set_desktop_mode(&app, enabled)
 }
 
 #[tauri::command]
-pub fn set_click_through_command(
-    app: AppHandle,
-    enabled: bool,
-) -> Result<WindowStatus, String> {
+pub fn set_click_through_command(app: AppHandle, enabled: bool) -> Result<WindowStatus, String> {
     set_click_through(&app, enabled)
 }
 
@@ -276,6 +289,7 @@ pub fn toggle_main_window(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub fn quit_app(app: AppHandle) {
+    crate::desktop_surface::shutdown();
     let root = app.try_state::<crate::AppData>().map(|d| d.root.clone());
     if let Some(root) = root {
         store::append_log(&root, "info", "Application quit requested");

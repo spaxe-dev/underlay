@@ -134,7 +134,13 @@ pub fn append_log(root: &Path, level: &str, message: &str) {
     }
     let safe_message: String = message.chars().take(4000).collect();
     if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(&path) {
-        let _ = writeln!(file, "{} [{}] {}", now_iso(), level.to_uppercase(), safe_message);
+        let _ = writeln!(
+            file,
+            "{} [{}] {}",
+            now_iso(),
+            level.to_uppercase(),
+            safe_message
+        );
     }
 }
 
@@ -294,8 +300,8 @@ pub fn save_board(root: &Path, mut board: BoardFile) -> Result<SavedBoard, Strin
         backup_path = snapshot_if_due(&backups_dir, &path)?;
     }
 
-    let bytes = serde_json::to_vec_pretty(&board)
-        .map_err(|e| format!("Could not serialize board: {e}"))?;
+    let bytes =
+        serde_json::to_vec_pretty(&board).map_err(|e| format!("Could not serialize board: {e}"))?;
     if bytes.len() > MAX_BOARD_BYTES {
         return Err(format!(
             "Board is too large to save ({} MB). The limit is {} MB.",
@@ -371,10 +377,7 @@ pub fn load_board(root: &Path, id: &str) -> Result<LoadedBoard, String> {
         });
     }
 
-    let previous = root
-        .join("backups")
-        .join(id)
-        .join("previous.vanvas.json");
+    let previous = root.join("backups").join(id).join("previous.vanvas.json");
     if previous.exists() {
         let board = read_board_file(&previous)?;
         append_log(
@@ -394,8 +397,8 @@ pub fn load_board(root: &Path, id: &str) -> Result<LoadedBoard, String> {
 pub fn list_boards(root: &Path) -> Result<Vec<BoardSummary>, String> {
     ensure_layout(root)?;
     let mut summaries = Vec::new();
-    let entries = fs::read_dir(boards_dir(root))
-        .map_err(|e| format!("Cannot read boards directory: {e}"))?;
+    let entries =
+        fs::read_dir(boards_dir(root)).map_err(|e| format!("Cannot read boards directory: {e}"))?;
     for entry in entries.flatten() {
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().to_string();
@@ -418,7 +421,11 @@ pub fn list_boards(root: &Path) -> Result<Vec<BoardSummary>, String> {
                 });
             }
             Err(error) => {
-                append_log(root, "error", &format!("Skipping unreadable board: {error}"));
+                append_log(
+                    root,
+                    "error",
+                    &format!("Skipping unreadable board: {error}"),
+                );
             }
         }
     }
@@ -485,9 +492,7 @@ pub fn delete_board(root: &Path, id: &str) -> Result<String, String> {
     }
     ensure_layout(root)?;
     let stamp = Utc::now().format("%Y%m%d-%H%M%S-%3f").to_string();
-    let trash_path = root
-        .join("trash")
-        .join(format!("{id}-{stamp}.vanvas.json"));
+    let trash_path = root.join("trash").join(format!("{id}-{stamp}.vanvas.json"));
     fs::rename(&path, &trash_path)
         .map_err(|e| format!("Could not move board to the trash: {e}"))?;
     append_log(
@@ -531,8 +536,8 @@ pub fn import_board(
     requested_name: Option<String>,
 ) -> Result<BoardFile, String> {
     ensure_layout(root)?;
-    let meta = fs::metadata(source)
-        .map_err(|e| format!("Cannot read {}: {e}", source.display()))?;
+    let meta =
+        fs::metadata(source).map_err(|e| format!("Cannot read {}: {e}", source.display()))?;
     if meta.len() > MAX_BOARD_BYTES as u64 {
         return Err("That file is too large to import.".into());
     }
@@ -574,11 +579,13 @@ pub fn import_board(
 
     board.id = Uuid::new_v4().to_string();
     board.schema_version = SCHEMA_VERSION;
-    board.name = validate_name(
-        requested_name
-            .as_deref()
-            .unwrap_or_else(|| if board.name.trim().is_empty() { &fallback_name } else { &board.name }),
-    )?;
+    board.name = validate_name(requested_name.as_deref().unwrap_or_else(|| {
+        if board.name.trim().is_empty() {
+            &fallback_name
+        } else {
+            &board.name
+        }
+    }))?;
     let stamp = now_iso();
     board.created_at = stamp.clone();
     board.updated_at = stamp;
@@ -590,8 +597,7 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let parent = path
         .parent()
         .ok_or_else(|| format!("Invalid path: {}", path.display()))?;
-    fs::create_dir_all(parent)
-        .map_err(|e| format!("Cannot create {}: {e}", parent.display()))?;
+    fs::create_dir_all(parent).map_err(|e| format!("Cannot create {}: {e}", parent.display()))?;
     let tmp = parent.join(format!(".tmp-settings-{}.json", Uuid::new_v4()));
     fs::write(&tmp, bytes).map_err(|e| format!("Could not write settings: {e}"))?;
     if let Err(error) = fs::rename(&tmp, path) {
@@ -716,7 +722,10 @@ mod tests {
             .flatten()
             .filter(|e| e.file_name().to_string_lossy().starts_with(".tmp-"))
             .collect();
-        assert!(leftovers.is_empty(), "temporary save files should be cleaned up");
+        assert!(
+            leftovers.is_empty(),
+            "temporary save files should be cleaned up"
+        );
     }
 
     #[test]
