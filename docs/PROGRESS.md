@@ -1,10 +1,10 @@
-# Vanvas build progress
+# Underlay build progress
 
 Last updated: 2026-10-27 (IST)
 
 ## Desktop canvas program (current)
 
-The project is in the requested follow-on program: make Vanvas editable
+The project is in the requested follow-on program: make Underlay editable
 directly on the Windows desktop, behind the icons, without wallpaper/editor
 switching.
 
@@ -13,7 +13,7 @@ switching.
   plain child of WorkerW below `SHELLDLL_DefView`. The self-test passed 24/24
   checks with icons visible (23/23 plus one intentional skip with icons hidden),
   including exact on-screen pixels, taskbar z-order, real icon click-through,
-  canvas drag, keyboard delivery, Vanvas right-click menu, real Alt+right-click
+  canvas drag, keyboard delivery, Underlay right-click menu, real Alt+right-click
   shell menu, and clean teardown. GDI child painting and layered
   `UpdateLayeredWindow` were tried and do not composite on this "raised desktop"
   build. See `docs/DESKTOP_SURFACE_POC.md`.
@@ -37,10 +37,17 @@ switching.
   `desktop:surface` suite, and release smoke were not run because the user asked
   to stop desktop interaction for a study session. They are listed honestly as
   unverified in `docs/DESKTOP_SURFACE_POC.md` and `docs/FINAL_REPORT.md`.
-- **Suites after the changes:** typecheck and lint clean; 33 Vitest tests; 12
-  Rust tests; 47 browser E2E checks; 22 real desktop E2E checks. Production
-  frontend build and a production-identity release executable were rebuilt; the
-  packaged smoke test was deferred.
+- **Identity rename:** the product, binary, bundle identifier, tray/event names,
+  focus window class, storage extensions, and new data folder are Underlay. The
+  implementation folder remains `D:\Projects\vanvas`, and legacy Vanvas boards,
+  backups, browser storage, env vars, and an existing `D:\Vanvas` folder are
+  read/saved in place.
+- **Suites after the rename:** typecheck and lint clean; 35 Vitest tests; 15
+  Rust tests; 47 browser E2E checks; production frontend build clean. The 22
+  desktop E2E checks and 11 packaged-release checks passed on pre-rename builds
+  and were not re-run. A release `underlay.exe` and an Underlay NSIS installer
+  were rebuilt with zero warnings; neither was installed or smoke-tested, and
+  live desktop checks remain paused by request.
 - **Checkpoint:** code, tests, scripts, and documentation are being committed
   locally in small commits. Nothing has been pushed, published, installed, or
   signed.
@@ -54,7 +61,7 @@ switching.
   Neither was installed, published, pushed, or released.
 - Final verification at that checkpoint: typecheck/lint clean, 32 Vitest tests,
   12 Rust tests, 47 browser E2E checks, 22 desktop E2E checks, and 11
-  packaged-release checks — all passing. The current suite has 33 Vitest tests.
+  packaged-release checks — all passing. The current suite has 35 Vitest tests.
   Those desktop/release runs were unlocked, so global OS hotkey dispatch was
   exercised, not skipped.
 - One real highlighter gap was found late: Excalidraw 0.18.1 has no highlighter
@@ -103,8 +110,10 @@ switching.
 
 - `npm run typecheck` — clean.
 - `npm run lint` — clean.
-- `npm test` — 33 tests across `saveQueue`, `settings`, and `scene`.
-- `npm run test:rust` — 12 store tests with real temporary folders.
+- `npm test` — 35 tests across `browserBoardStore`, `saveQueue`, `settings`, and
+  `scene`.
+- `npm run test:rust` — 15 store tests with real temporary folders, including
+  legacy `.vanvas.json`, legacy backup, and duplicate-file compatibility.
 - `npm run build` — production bundle built and embedded by the release build.
 - Browser E2E — 47 checks: drawing, sticky text, rectangle/arrow/line/pen,
   highlighter, undo/redo, move/resize/duplicate/delete/group/ungroup, pan/zoom,

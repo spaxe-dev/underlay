@@ -1,4 +1,4 @@
-# Vanvas roadmap
+# Underlay roadmap
 
 Last updated: 2026-10-27
 
@@ -8,13 +8,13 @@ not merely implemented.
 
 ## Desktop canvas program (active)
 
-Goal: an editable Vanvas board directly on the Windows desktop behind the icons,
+Goal: an editable Underlay board directly on the Windows desktop behind the icons,
 with the shell (icons, taskbar, Start, apps) still usable and no routine
 wallpaper/editor switching.
 
 - [x] Phase 0 — isolated native POC on build 26300. DXGI/Direct2D surface under
       `SHELLDLL_DefView` inside WorkerW; exact pixels, icon pass-through, canvas
-      click/drag, keyboard delivery, Vanvas right-click, real Alt+right-click
+      click/drag, keyboard delivery, Underlay right-click, real Alt+right-click
       shell menu, clean teardown. 24/24 checks with icons visible. GDI and
       `UpdateLayeredWindow` rejected by evidence. See
       `docs/DESKTOP_SURFACE_POC.md`.
@@ -35,7 +35,7 @@ wallpaper/editor switching.
 - [ ] Recovery and environment changes — simulated window loss recovery is
       verified; real Explorer restart, monitor/DPI changes, sleep/lock, and
       wallpaper conflicts are implemented or documented but not verified.
-- [ ] Verification — browser (47), desktop (22), unit (33), Rust (12),
+- [ ] Verification — browser (47), desktop (22), unit (35), Rust (15),
       typecheck, lint, and production frontend build passed. The new opt-in
       `desktop:surface` lifecycle suite and an Explorer-restart run were deferred
       at the user's request; the rebuilt release executable was not smoke-tested
@@ -55,9 +55,9 @@ wallpaper/editor switching.
 - [x] Local persistence with autosave, explicit save, and restart recovery.
 - [x] Toolbar, board menu, settings, keyboard shortcuts.
 
-Evidence: 33 unit tests, 12 Rust tests, 47 browser E2E checks, 22 desktop E2E
+Evidence: 35 unit tests, 15 Rust tests, 47 browser E2E checks, 22 desktop E2E
 checks, a packaged-executable smoke test from the original build, and the
-original release/installer build. The highlighter is a Vanvas freedraw-based
+original release/installer build. The highlighter is an Underlay freedraw-based
 action because Excalidraw 0.18.1 has no dedicated highlighter tool. See
 `docs/FINAL_REPORT.md`.
 
@@ -77,7 +77,7 @@ action because Excalidraw 0.18.1 has no dedicated highlighter tool. See
 ## P2 — Depth and robustness
 
 - [x] Board library, rename, duplicate, delete-to-trash.
-- [x] Import/export: Vanvas board, Excalidraw scene, PNG image.
+- [x] Import/export: Underlay board, Excalidraw scene, PNG image.
 - [x] Themes and board/sticky presets.
 - [x] Atomic persistence, previous backups, rotating snapshots.
 - [x] Logging with rotation; no board content in logs.
@@ -91,7 +91,7 @@ action because Excalidraw 0.18.1 has no dedicated highlighter tool. See
 ## P3 — Optional distribution work (preparation only)
 
 - [x] Build an unsigned per-user NSIS installer locally (not installed or
-      published).
+      published); rebuilt under the Underlay identity, still uninstalled.
 - [ ] Decide and add the project's own license.
 - [ ] Sign the NSIS installer and document install/uninstall/data retention.
 - [ ] Verify clean-machine launch with WebView2 present/missing.
@@ -109,24 +109,25 @@ authorization that has not been given. Nothing in P3 may be published until then
 - Real Explorer restart, monitor removal/arrangement, mixed DPI, sleep/lock, and
   wallpaper conflicts for the desktop canvas.
 - IME composition, touch/pen, icon drag, Alt+right-click, and release smoke on
-  the final desktop-canvas build. The `desktop:surface` lifecycle suite and its
-  opt-in Explorer-restart phase are written but were not executed.
+  the renamed `underlay.exe` and its installer. The `desktop:surface` lifecycle
+  suite and its opt-in Explorer-restart phase are written but were not executed.
 - Rotation, clipboard text/image paste, image insertion, and large-board
   performance were not individually automated.
 - Multi-monitor and mixed-DPI legacy desktop mode were not exercised.
 - Tray-menu clicks and the autostart registry toggle were not automated to avoid
   changing system state; commands, hotkeys, default-off, and quiet `--autostart`
   start were verified.
-- The built installer was not installed; clean-machine behavior is unknown. The
-  existing installer predates the desktop-canvas changes.
+- Neither installer was installed; clean-machine behavior is unknown. The
+  pre-rename `Vanvas_0.1.0_x64-setup.exe` predates the desktop-canvas changes;
+  the Underlay installer is newer but uninstalled and unsigned.
 
 ## Next best steps (in order)
 
 1. Run `npm run desktop:surface` and then the opt-in Explorer-restart phase on an
    unlocked test session; fix any recovery failures before claiming shell-restart
    support.
-2. Run `npm run desktop:smoke` against the rebuilt release executable from a
-   production-identity build; record its hash and clean up test data.
+2. Run `npm run desktop:smoke` against the rebuilt `underlay.exe` (its size and
+   hash are already recorded); clean up test data after the run.
 3. Validate the unsigned installer on a clean Windows 11 VM/profile, including
    WebView2 present/absent, autostart toggle, uninstall, and data retention.
 4. Add a CSP and re-run the browser, desktop, surface, and release suites.

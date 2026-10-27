@@ -8,7 +8,7 @@ rebuilt release smoke test were deferred at the user's request during a study
 session; they are listed as unverified rather than passed.
 
 This document records the isolated native experiment required before changing the
-Vanvas application, then the production integration that followed it. The Phase 0
+Underlay application, then the production integration that followed it. The Phase 0
 goal was to prove, on the actual OS build, that an editable native surface can
 live between the wallpaper and the desktop icons, that Explorer continues to own
 the icons/taskbar/shell, and that the surface can be removed cleanly. Phase 1
@@ -304,7 +304,8 @@ spike passes.
 
 Date: 2026-10-26. Environment: Windows 11 build 26300, single monitor.
 A separate test identity (`experiments/phase1/tauri.phase1.conf.json`,
-identifier `com.vanvas.desktop.phase1`) was used so the user's running Vanvas
+identifier `com.vanvas.desktop.phase1`, retained from the Vanvas working name)
+was used so the user's running Underlay
 instance and its single-instance mutex were untouched. The test app used the
 normal debug build and a throwaway data root.
 
@@ -425,12 +426,12 @@ context-menu, and wheel handling in `src/App.tsx`, `src/lib/desktop.ts`, and
 - Mouse-down on canvas activates the WebView2 host through the focus proxy (see
   below) and forwards button, move, wheel, and double-click input. If activation
   is denied, the native side raises a warning; input is not trapped.
-- A normal right-click on empty canvas becomes a Vanvas context menu rendered by
+- A normal right-click on empty canvas becomes an Underlay context menu rendered by
   the page. Right-click on a canvas element is left to Excalidraw's element
   context menu. Alt+right-click is passed to the real Windows 11 shell menu.
 - Chromium drops posted `WM_MOUSEWHEEL` when `WindowFromPoint` resolves the
   layered DefView above the canvas. The native hook therefore emits
-  `vanvas://desktop-wheel` with client coordinates and modifier state; the page
+  `underlay://desktop-wheel` with client coordinates and modifier state; the page
   dispatches a synthetic pointer-move and wheel at the element under the cursor.
   Verified pan and Ctrl+zoom required this bridge; the events are untrusted by
   construction and are not a substitute for trusted input.
@@ -447,7 +448,7 @@ context-menu, and wheel handling in `src/App.tsx`, `src/lib/desktop.ts`, and
 - Settings gain `startupSurface`: `window` (default), `tray`, or `canvas`.
   `--autostart` starts quietly in the tray unless `canvas` is selected. Enabling
   launch at login is still an explicit user setting; the default is off.
-- `--safe-mode` or `VANVAS_SAFE_MODE` disables the desktop canvas for that
+- `--safe-mode` or `UNDERLAY_SAFE_MODE` disables the desktop canvas for that
   process, forces the normal window, and makes `attach_desktop_surface` return a
   clear error. Safe mode never installs the mouse hook.
 - The app keeps running when the attached window is destroyed. Tauri's
@@ -479,13 +480,16 @@ context-menu, and wheel handling in `src/App.tsx`, `src/lib/desktop.ts`, and
 
 Verified in this session on Windows build 26300, single 1920×1080 display:
 
-- **Build and static checks:** TypeScript typecheck and ESLint clean; 33 Vitest
-  tests and 12 Rust tests passing; production frontend build succeeded.
-- **Existing suites:** 47 browser E2E checks and 22 real Tauri/WebView2 desktop
-  E2E checks passed after the desktop-canvas changes. The final release executable
-  was rebuilt without warnings on 2026-10-27 (26,606,080 bytes, SHA-256
-  `6269b7c3c33fb4269d052872908c57d465d50287d44b6dcc0a605a4338325037`); the
-  packaged smoke test was deferred.
+- **Build and static checks:** TypeScript typecheck and ESLint clean; 35 Vitest
+  tests and 15 Rust tests passing; production frontend build succeeded.
+- **Existing suites:** 47 browser E2E checks passed after the desktop-canvas
+  changes and again after the Underlay rename; 22 real Tauri/WebView2 desktop E2E
+  checks passed before the rename and were not re-run. The release executable was
+  rebuilt without warnings under the Underlay identity on 2026-10-27 as
+  `underlay.exe` (26,641,920 bytes, SHA-256
+  `22f9b816095e643dbd62f743368c8f87e8ff1b87a17d1774707ebcf65e6f1c64`); its
+  packaged smoke test was deferred. The NSIS installer was rebuilt locally as
+  `Underlay_0.1.0_x64-setup.exe` and was neither installed nor smoke-tested.
 - **Startup:** with `startupSurface=canvas` and `--autostart`, the window stayed
   hidden while a PowerShell watcher sampled visible top-level windows from 300 ms
   to 4.5 s; no editor window appeared and foreground stayed with Explorer. The
@@ -512,7 +516,7 @@ Verified in this session on Windows build 26300, single 1920×1080 display:
 Implemented but **not verified in the final build**:
 
 - A real Explorer restart. `scripts/desktop-surface-e2e.mjs` contains an opt-in
-  phase (`VANVAS_TEST_EXPLORER_RESTART=1`) that kills and restarts Explorer,
+  phase (`UNDERLAY_TEST_EXPLORER_RESTART=1`) that kills and restarts Explorer,
   records folder paths, waits for reattachment, checks icons and board content,
   and verifies no flash or foreground theft. It was not run because the user
   asked to stop desktop interaction for a study session. The same script's
@@ -526,9 +530,11 @@ Implemented but **not verified in the final build**:
   the real Alt+right-click shell menu; the Phase 1 implementation preserves those
   paths but the final build was not re-run through them after the last lifecycle
   changes.
-- Release executable smoke test and installer regeneration. The executable hash
-  is recorded above; the installer from the earlier build predates the desktop
-  canvas and must not be distributed as a desktop-canvas build.
+- Release executable smoke test. The executable and installer hashes are recorded
+  above and in `docs/FINAL_REPORT.md`; both were built after the final lifecycle
+  changes but not exercised. The old pre-rename `Vanvas_0.1.0_x64-setup.exe`
+  predates the desktop canvas and must not be distributed as a desktop-canvas
+  build.
 
 ## 13. Phase 1 risks and limits
 

@@ -1,6 +1,6 @@
-# Vanvas — final report
+# Underlay — final report
 
-Build: Vanvas 0.1.0
+Build: Underlay 0.1.0
 Date: 2026-10-27 (IST)
 Project root: `D:\Projects\vanvas` (requested `D:\Projects\DesktopCanvas` is a junction to it)
 Status: **Desktop canvas implemented; core behavior verified on this machine.**
@@ -8,28 +8,31 @@ The real Tauri/WebView2 canvas now reparents behind desktop icons as the primary
 desktop presentation, with the normal window and legacy always-on-bottom mode as
 fallbacks. Final live checks (real Explorer restart, monitor/DPI, and packaged
 release smoke) were deferred at the user's request during a study session and are
-reported as unverified, not passed. A production-identity release executable was
-rebuilt; the existing NSIS installer predates the desktop-canvas work. Nothing
-was installed, published, pushed, or released.
+reported as unverified, not passed. A release executable and an NSIS installer
+were rebuilt under the Underlay identity; neither was installed or smoke-tested.
+Nothing was pushed, published, installed, signed, or released.
 
 ## Verdict
 
-Automated checks on the final source pass:
+Automated checks after the Underlay rename pass on the final source; results from
+earlier builds are labeled as such:
 
 | Check | Result | Log |
 | --- | --- | --- |
-| TypeScript (`npm run typecheck`) | clean | `logs/verify-final.log` |
-| ESLint (`npm run lint`) | clean | `logs/verify-final.log` |
-| Unit tests (Vitest) | **33 passed, 3 files** | `logs/verify-final.log` |
-| Rust tests (cargo) | **12 passed** | `logs/verify-final.log` |
-| Browser E2E (headless Edge/CDP) | **47 passed, 0 failed** | `logs/verify-browser-e2e.log` |
-| Desktop E2E (real Tauri/WebView2 + Win32) | **22 passed, 0 failed** | `logs/verify-desktop-e2e.log` |
-| Desktop canvas manual lifecycle | **verified subset** (attach, no-flash, icons, detach, simulated recovery, safe mode, cleanup) | session evidence; see below |
-| Packaged release smoke | **11 passed on the earlier build; not run on the final desktop-canvas executable** | `logs/release-smoke.log` |
+| TypeScript (`npm run typecheck`) | clean, after the Underlay rename | `logs/verify-final.log` |
+| ESLint (`npm run lint`) | clean, after the Underlay rename | `logs/verify-final.log` |
+| Unit tests (Vitest) | **35 passed, 4 files**, after the Underlay rename | `logs/verify-final.log` |
+| Rust tests (cargo) | **15 passed**, after the Underlay rename | `logs/verify-final.log` |
+| Browser E2E (headless Edge/CDP) | **47 passed, 0 failed**, after the Underlay rename | `logs/verify-browser-e2e.log` |
+| Desktop E2E (real Tauri/WebView2 + Win32) | **22 passed, 0 failed on the pre-rename build; not re-run after the rename** | `logs/verify-desktop-e2e.log` |
+| Desktop canvas manual lifecycle | **verified subset** (attach, no-flash, icons, detach, simulated recovery, safe mode, cleanup) on the pre-rename build | session evidence; see below |
+| Packaged release smoke | **11 passed on the earlier build; not run on the renamed executable or its installer** | `logs/release-smoke.log` |
 
 The final desktop and browser suites executed with the Windows session unlocked,
 so the OS-level global-hotkey checks ran and passed, not merely the in-app
-command equivalents. The new opt-in `desktop:surface` suite and its
+command equivalents. The desktop run predates the Underlay identity rename; live
+desktop checks are paused by request, so its results were not re-run. The new
+opt-in `desktop:surface` suite and its
 Explorer-restart phase were authored but not executed; they are not counted as
 passing evidence.
 
@@ -38,8 +41,8 @@ passing evidence.
 - **Canvas and editing:** Excalidraw 0.18.1 embedded in React/TypeScript with
   infinite pan/zoom, selection, move, resize, rotate, group/ungroup, duplicate,
   delete, undo/redo, sticky notes, direct text editing, shapes, lines, bound
-  arrows, freehand pen, and a Vanvas highlighter action.
-- **Highlighter:** Excalidraw 0.18.1 has no dedicated highlighter tool. Vanvas
+  arrows, freehand pen, and an Underlay highlighter action.
+- **Highlighter:** Excalidraw 0.18.1 has no dedicated highlighter tool. Underlay
   adds a top-bar button and app-menu action that select freedraw and apply a
   24 px, 35%-opacity yellow stroke. Marks are ordinary persisted freedraw
   elements.
@@ -47,14 +50,14 @@ passing evidence.
   previous-version backup, rotating snapshots, interrupted-save recovery,
   corrupt-file fallback, close-time save handshake, and delete-to-trash.
 - **Boards and files:** multiple boards, rename, duplicate, delete-to-trash,
-  board library, Vanvas board import/export, Excalidraw scene export, PNG export,
+  board library, Underlay board import/export, Excalidraw scene export, PNG export,
   and native Windows file dialogs.
 - **Appearance:** dark bluish-black default (`#101522` Night board, `#111827`
   chrome, periwinkle/cyan accents), light/dark themes, five board backgrounds,
   five muted sticky palettes, and a warm paper/ink/terracotta light theme.
 - **Desktop canvas:** the real Tauri window and WebView2 reparent under the
   desktop `WorkerW`, below icons and above the wallpaper, with direct canvas
-  editing, Vanvas right-click, Alt+right-click shell menu, icon/taskbar/app
+  editing, Underlay right-click, Alt+right-click shell menu, icon/taskbar/app
   coexistence, a startup surface setting, safe mode, and recovery. The normal
   window and legacy always-on-bottom desktop mode remain fallbacks.
 - **Windows presentation:** normal resizable window, desktop canvas behind icons,
@@ -65,6 +68,11 @@ passing evidence.
 - **Fallbacks and data safety:** browser localStorage preview fallback, versioned
   JSON board format, path/name validation, size limits, logging with rotation,
   and no silent deletion.
+- **Identity:** product, binary (`underlay.exe`), bundle identifier
+  (`com.underlay.desktop`), tray ID, event names (`underlay://`), focus window
+  class, log file, and new storage names use Underlay. Legacy Vanvas boards,
+  backups, browser localStorage, `VANVAS_*` environment variables, and a
+  pre-rename data folder stay readable and are saved in place.
 - **Documentation:** architecture, dependency/license audit, progress, roadmap,
   this report, and README operating instructions.
 
@@ -80,7 +88,7 @@ The implementation keeps the single Excalidraw engine and storage.
   `UpdateLayeredWindow` were tried and do not composite on this raised-desktop
   build. The self-test passed 24/24 checks with icons visible, including exact
   pixels, taskbar z-order, icon pass-through, canvas drag, keyboard delivery,
-  Vanvas right-click, real Alt+right-click, and clean teardown.
+  Underlay right-click, real Alt+right-click, and clean teardown.
 - **Phase 1 (production):** `src-tauri/src/desktop_surface.rs` saves the main
   window's parent/style/rectangle, reparents the existing Tauri window and
   WebView2 child under `WorkerW`, and restores them on detach. No second engine,
@@ -142,7 +150,7 @@ Directly exercised by the final automated suites:
 - Sticky creation and in-place text editing, rectangle, arrow, line, pen,
   highlighter, move, resize, duplicate, delete, group/ungroup, undo/redo,
   pan/zoom, and multi-board switching.
-- Export of a Vanvas board file (content verified) and PNG export (valid PNG
+- Export of an Underlay board file (content verified) and PNG export (valid PNG
   signature verified); import through a real file chooser; board library, rename/
   create flow, theme toggle and persistence, background persistence, settings.
 - Windows hide/show, legacy desktop mode work-area geometry (`1920x1032` in a
@@ -190,13 +198,17 @@ npm run desktop:e2e
 CARGO_TARGET_DIR=D:/Projects/vanvas/build/tauri-target CARGO_BUILD_JOBS=2 \
   npx tauri build --no-bundle
 
-# Packaged smoke was run on the earlier build, not on the final canvas build:
+# Underlay NSIS installer (build only; not installed):
+CARGO_TARGET_DIR=D:/Projects/vanvas/build/tauri-target CARGO_BUILD_JOBS=2 \
+  npx tauri build --bundles nsis
+
+# Packaged smoke was run on the earlier build, not on the renamed executable:
 npm run desktop:smoke
 
 # Desktop canvas lifecycle suite (authored, not executed in this session):
 npm run desktop:surface
 # Opt-in real Explorer restart (disruptive, explicit):
-set VANVAS_TEST_EXPLORER_RESTART=1 && npm run desktop:surface
+set UNDERLAY_TEST_EXPLORER_RESTART=1 && npm run desktop:surface
 ```
 
 `source scripts/env.sh` redirects TEMP/TMP, npm cache, CARGO_HOME,
@@ -205,14 +217,19 @@ CARGO_TARGET_DIR, the WebView2 profile, and development data to `D:`.
 ## Launch and stop
 
 - **Release executable (rebuilt from final source, not smoke-tested):**
-  `D:\Projects\vanvas\build\tauri-target\release\vanvas.exe`.
+  `D:\Projects\vanvas\build\tauri-target\release\underlay.exe`.
   Double-click it, or start it from a terminal. A normal launch presents the
-  window unless Settings → “When Vanvas starts” is set to Tray or Canvas.
-  Packaged builds use `VANVAS_DATA_DIR` when set, otherwise `D:\Vanvas`,
-  otherwise `%LOCALAPPDATA%\Vanvas`.
-- **Installer (built on 2026-10-26, not installed, predates the desktop canvas):**
+  window unless Settings → “When Underlay starts” is set to Tray or Canvas.
+  Packaged builds use `UNDERLAY_DATA_DIR` when set (legacy `VANVAS_DATA_DIR` is
+  accepted), otherwise `D:\Underlay` (or an existing `D:\Vanvas` in place),
+  otherwise `%LOCALAPPDATA%\Underlay` (or an existing `%LOCALAPPDATA%\Vanvas`).
+- **Installer (Underlay identity, built locally on 2026-10-27, not installed):**
+  `D:\Projects\vanvas\build\tauri-target\release\bundle\nsis\Underlay_0.1.0_x64-setup.exe`.
+  Unsigned and not smoke-tested; it embeds the renamed desktop-canvas build.
+- **Installer (pre-rename, built on 2026-10-26, not installed):**
   `D:\Projects\vanvas\build\tauri-target\release\bundle\nsis\Vanvas_0.1.0_x64-setup.exe`.
-  Do not treat it as a desktop-canvas installer or distribute it.
+  It uses the old product identity, predates the desktop canvas, and must not be
+  distributed as a current build.
 - **Stop:** tray icon → Quit, or the app menu's quit action. Closing the window
   hides it to the tray by default after flushing pending edits. `Ctrl+Alt+B`
   returns from the desktop canvas or hides/shows the normal window; `Ctrl+Alt+W`
@@ -220,13 +237,15 @@ CARGO_TARGET_DIR, the WebView2 profile, and development data to `D:`.
   is off unless enabled in Settings. `--safe-mode` starts with the canvas
   disabled.
 - The earlier release smoke test used an isolated data root under
-  `D:\Projects\vanvas\userdata\release-smoke`; the normal `D:\Vanvas` folder was
+  `D:\Projects\vanvas\userdata\release-smoke`; the normal `D:\Underlay` folder was
   not populated by testing. The desktop-canvas lifecycle tests used
   `...\userdata\desktop-surface-e2e` and the phase1 test root.
 
 ## Data location and safety
 
-- Packaged: `VANVAS_DATA_DIR` → `D:\Vanvas` → `%LOCALAPPDATA%\Vanvas`.
+- Packaged: `UNDERLAY_DATA_DIR` (or legacy `VANVAS_DATA_DIR`) → `D:\Underlay`
+  (reusing an existing `D:\Vanvas` in place) → `%LOCALAPPDATA%\Underlay` (or an
+  existing `%LOCALAPPDATA%\Vanvas`).
 - Development: `D:\Projects\vanvas\userdata`; desktop E2E uses
   `D:\Projects\vanvas\userdata\desktop-e2e`; release smoke uses
   `...\userdata\release-smoke`.
@@ -240,13 +259,14 @@ CARGO_TARGET_DIR, the WebView2 profile, and development data to `D:`.
 
 | Artifact | Size | SHA-256 |
 | --- | --- | --- |
-| `build/tauri-target/release/vanvas.exe` (final desktop-canvas build, production identity) | 26,606,080 bytes (25.37 MiB) | `6269b7c3c33fb4269d052872908c57d465d50287d44b6dcc0a605a4338325037` |
-| `build/tauri-target/release/bundle/nsis/Vanvas_0.1.0_x64-setup.exe` (predates desktop canvas) | 18,496,699 bytes (17.64 MiB) | `15714209ada5e3ddc8f86e365071d56d5659e77e26e9ffb16a0c3e5e8469da60` |
+| `build/tauri-target/release/underlay.exe` (Underlay identity, rebuilt from final source; smoke test pending) | 26,641,920 bytes (25.41 MiB) | `22f9b816095e643dbd62f743368c8f87e8ff1b87a17d1774707ebcf65e6f1c64` |
+| `build/tauri-target/release/bundle/nsis/Underlay_0.1.0_x64-setup.exe` (Underlay identity, built after the final changes; not installed or smoke-tested) | 18,533,767 bytes (17.68 MiB) | `87c9d27d7807c06d5430d303b6a75eb433d6ffb868a0030bc09e75a3aa97a3de` |
+| `build/tauri-target/release/bundle/nsis/Vanvas_0.1.0_x64-setup.exe` (pre-rename, predates desktop canvas) | 18,496,699 bytes (17.64 MiB) | `15714209ada5e3ddc8f86e365071d56d5659e77e26e9ffb16a0c3e5e8469da60` |
 
-The installer is unsigned (`Get-AuthenticodeSignature` → `NotSigned`) and was not
-rebuilt after the desktop-canvas changes. It must not be distributed as a
-desktop-canvas build. The final executable was rebuilt without warnings; its
-smoke test was deferred. Screenshots: `artifacts/e2e/`, `artifacts/desktop/`,
+Both installers are unsigned (`Get-AuthenticodeSignature` → `NotSigned`) and
+neither was installed. The executable and installer were rebuilt without warnings;
+their smoke tests were deferred. The pre-rename installer must not be distributed
+as a desktop-canvas build. Screenshots: `artifacts/e2e/`, `artifacts/desktop/`,
 `artifacts/desktop-release/`, `artifacts/phase1/`. Logs: `logs/`,
 `artifacts/phase1/build-release*.log`. All are on `D:` (and excluded from git).
 

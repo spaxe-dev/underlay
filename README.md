@@ -1,11 +1,17 @@
-# Vanvas
+# Underlay
 
-A local-first infinite whiteboard that lives on a Windows desktop. Vanvas wraps
+A local-first infinite whiteboard that lives on a Windows desktop. Underlay wraps
 the MIT-licensed Excalidraw engine in a Tauri 2 desktop shell, adds automatic
 local persistence and recovery, and can sit behind your normal windows as a
 desktop canvas without replacing Explorer or modifying the shell.
 
 Version: 0.1.0. This is a private build; it has not been published or released.
+
+Underlay was previously prototyped under the working name Vanvas. The source
+folder `D:\Projects\vanvas` and the historical `experiments/` snapshots keep that
+name; the product, binary, bundle identifier, and new data use Underlay. Existing
+Vanvas boards, backups, browser storage, and `VANVAS_*` environment variables are
+still read.
 
 ## What works
 
@@ -13,7 +19,7 @@ Version: 0.1.0. This is a private build; it has not been published or released.
   lines, and bound arrows.
 - Sticky notes and direct text editing, selection, move, resize, rotate, group,
   duplicate, delete, undo/redo.
-- Clipboard text/image paste, Excalidraw scene import/export, Vanvas board
+- Clipboard text/image paste, Excalidraw scene import/export, Underlay board
   import/export, and PNG export.
 - Multiple boards with rename, duplicate, delete-to-trash, and a board library.
 - Debounced autosave, atomic writes, previous-version backups, rotating snapshots,
@@ -42,7 +48,7 @@ npm ci
 ```
 
 `scripts/env.sh` sets `TEMP`/`TMP`/`TMPDIR`, the npm cache, `CARGO_HOME`,
-`CARGO_TARGET_DIR`, the WebView2 profile, and `VANVAS_DATA_DIR` to locations under
+`CARGO_TARGET_DIR`, the WebView2 profile, and `UNDERLAY_DATA_DIR` to locations under
 `D:\Projects\vanvas`. Run it in every new shell before building or testing.
 
 ## Run
@@ -78,20 +84,20 @@ top bar (also in the app menu) selects a wide, translucent yellow freehand strok
 
 ## Desktop canvas
 
-Open Settings → “When Vanvas starts” and choose **Canvas** to attach the board
+Open Settings → “When Underlay starts” and choose **Canvas** to attach the board
 behind desktop icons on the next launch without showing an editor window. The
 same mode is available immediately from the top bar, the app menu, the tray, or
 `Ctrl+Alt+W`.
 
 - Click notes and the empty canvas to select, drag, draw, and type. Desktop icons,
   the taskbar, Start, and ordinary apps stay usable above the canvas.
-- Right-click empty canvas for the Vanvas menu; Alt+right-click opens the real
+- Right-click empty canvas for the Underlay menu; Alt+right-click opens the real
   Windows desktop menu. Right-click on an element shows Excalidraw's element menu.
 - `Ctrl+Alt+X` pauses canvas input so every click reaches the shell/apps; press it
   again to resume. `Ctrl+Alt+B` returns to the normal window.
 - Icon geometry is read through the Windows shell. If it cannot be read, clicks
   pass through to the shell and the canvas is not editable in the icon area.
-- Start with `--safe-mode` (or set `VANVAS_SAFE_MODE`) to disable the desktop
+- Start with `--safe-mode` (or set `UNDERLAY_SAFE_MODE`) to disable the desktop
   canvas and use the normal window.
 - The desktop canvas currently targets the primary monitor. The legacy
   always-on-bottom mode remains available as a fallback on unsupported builds.
@@ -100,16 +106,20 @@ same mode is available immediately from the top bar, the app menu, the tray, or
 
 Packaged builds use, in order:
 
-1. `VANVAS_DATA_DIR` if set.
-2. `D:\Vanvas` if `D:` exists.
-3. `%LOCALAPPDATA%\Vanvas` as a last resort.
+1. `UNDERLAY_DATA_DIR` if set (the legacy `VANVAS_DATA_DIR` is also accepted).
+2. `D:\Underlay` if `D:` exists. If only the pre-rename `D:\Vanvas` exists, that
+   folder is reused in place so existing boards stay visible.
+3. `%LOCALAPPDATA%\Underlay`, or the pre-rename `%LOCALAPPDATA%\Vanvas` when only
+   that folder exists.
 
 Development uses `D:\Projects\vanvas\userdata`; desktop end-to-end tests use
 `D:\Projects\vanvas\userdata\desktop-e2e`, and the desktop-surface lifecycle suite
-uses `D:\Projects\vanvas\userdata\desktop-surface-e2e`. Boards are plain
-versioned JSON under `boards/`, with `backups/`, `trash/`, `logs/`, `exports/`,
-and settings files beside them. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-for the format and recovery rules.
+uses `D:\Projects\vanvas\userdata\desktop-surface-e2e`. New boards are plain
+versioned JSON named `<id>.underlay.json` under `boards/`, with `backups/`,
+`trash/`, `logs/`, `exports/`, and settings files beside them. Legacy
+`<id>.vanvas.json` boards and `previous.vanvas.json` backups are read and saved in
+place. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the format and
+recovery rules.
 
 ## Test and verify
 
@@ -135,7 +145,7 @@ npm run desktop:e2e
 npm run desktop:surface
 
 # Opt-in Explorer restart inside the lifecycle suite (disruptive):
-VANVAS_TEST_EXPLORER_RESTART=1 npm run desktop:surface
+UNDERLAY_TEST_EXPLORER_RESTART=1 npm run desktop:surface
 
 # Packaged executable smoke test after `npm run desktop:build`:
 npm run desktop:smoke
@@ -143,13 +153,14 @@ npm run desktop:smoke
 
 The browser harness uses headless Microsoft Edge over CDP. The desktop harness
 drives the real WebView2 through a remote-debugging port and verifies window
-styles with Win32 APIs. Verified results: 33 unit tests, 12 Rust tests, 47 browser
-checks, and 22 desktop checks, all passing; typecheck and lint are clean. The
-11 packaged-release checks passed against an earlier release build. The new
-`desktop:surface` suite (including its opt-in Explorer-restart phase) is written
-but has not been run, and the final release executable has not been smoke-tested;
-both need an unlocked interactive session. Results and exact evidence are
-recorded in [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md).
+styles with Win32 APIs. After the Underlay rename, 35 unit tests, 15 Rust tests,
+47 browser checks, typecheck, lint, and the production frontend build pass. The
+22 desktop checks and 11 packaged-release checks passed against earlier builds
+before the rename and were not re-run; desktop runs are paused by request. The
+new `desktop:surface` suite (including its opt-in Explorer-restart phase) is
+written but has not been run, and the renamed release executable has not been
+smoke-tested. Those need an unlocked interactive session. Results and exact
+evidence are recorded in [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md).
 
 For the desktop harness, build the dev-mode debug binary after the dev server is
 running:
@@ -169,12 +180,16 @@ npm run desktop:build
 
 This produces:
 
-- `build/tauri-target/release/vanvas.exe`. The current executable was rebuilt on
-  2026-10-27 with the production identity and zero compiler warnings, but its
-  packaged smoke test has not been run yet.
+- `build/tauri-target/release/underlay.exe`. The current executable is rebuilt
+  from the renamed identity with zero compiler warnings, but its packaged smoke
+  test has not been run yet.
+- `build/tauri-target/release/bundle/nsis/Underlay_0.1.0_x64-setup.exe`
+  (unsigned, per-user; built locally but not installed, smoke-tested, or
+  published).
 - `build/tauri-target/release/bundle/nsis/Vanvas_0.1.0_x64-setup.exe`
-  (unsigned, per-user; built but not installed or published). The installer on
-  disk predates the desktop canvas and must not be distributed as current.
+  (unsigned, per-user; built but not installed or published). It uses the old
+  product identity, predates the desktop canvas, and must not be distributed as
+  current.
 
 Exact sizes and hashes are in [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md).
 Nothing is published.

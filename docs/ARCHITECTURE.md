@@ -1,8 +1,8 @@
-# Vanvas architecture
+# Underlay architecture
 
 Last updated: 2026-10-26
 
-Vanvas is a Windows desktop-first, local-first infinite whiteboard. The product is
+Underlay is a Windows desktop-first, local-first infinite whiteboard. The product is
 delivered as a Tauri 2 application that hosts a React 18 + TypeScript interface
 around an embedded Excalidraw 0.18.1 canvas. No account, server, or network
 connection is required at runtime.
@@ -61,7 +61,7 @@ wallpaper-layer item):
   Evergreen WebView2 runtime and Windows-focused behavior.
 - **Lively Wallpaper.** A GPL-3.0 animated-wallpaper host. It was rejected: the
   license is incompatible with an MIT/Apache-oriented foundation for this project,
-  and its implementation was not copied. Vanvas built its own WorkerW host from
+  and its implementation was not copied. Underlay built its own WorkerW host from
   documented/observable behavior in Phase 0 and Phase 1; the always-on-bottom
   window remains the fallback on unsupported builds.
 - **"ExcaliSol".** The brief named this as a candidate. A web search on 2026-10-26
@@ -76,7 +76,7 @@ wallpaper-layer item):
 Sourcing and licensing evidence is recorded in `docs/DEPENDENCY_AUDIT.md`.
 
 Excalidraw 0.18.1 exposes pen freehand but no separate highlighter tool (its
-public tool list contains `freedraw`, not `highlighter`). Vanvas therefore adds a
+public tool list contains `freedraw`, not `highlighter`). Underlay therefore adds a
 top-bar **Highlighter** action and a corresponding app-menu item that select the
 freedraw tool and set a wide (24 px), translucent (35% opacity), warm-yellow
 stroke before drawing. It is still ordinary Excalidraw freedraw data, so the
@@ -171,7 +171,8 @@ beforeunload warning.
 
 ### Save format
 
-`boards/<id>.vanvas.json` is versioned JSON:
+`boards/<id>.underlay.json` is versioned JSON. Legacy `<id>.vanvas.json` boards
+use the same schema and remain readable:
 
 ```json
 {
@@ -188,7 +189,7 @@ beforeunload warning.
 }
 ```
 
-Exports support the same Vanvas format and an Excalidraw-compatible scene
+Exports support the same Underlay format and an Excalidraw-compatible scene
 (`type: "excalidraw"`) that can be imported into Excalidraw. PNG export is
 produced by the Excalidraw export API and written through a Tauri dialog.
 
@@ -196,9 +197,11 @@ produced by the Excalidraw export API and written through a Tauri dialog.
 
 Default packaged data root resolution:
 
-1. `VANVAS_DATA_DIR`, if set.
-2. `D:\Vanvas`, if `D:` exists.
-3. `%LOCALAPPDATA%\Vanvas` as a last resort.
+1. `UNDERLAY_DATA_DIR`, if set (legacy `VANVAS_DATA_DIR` is accepted).
+2. `D:\Underlay`, if `D:` exists. If only `D:\Vanvas` exists, it is reused in
+   place so existing boards stay visible.
+3. `%LOCALAPPDATA%\Underlay`, or the pre-rename `%LOCALAPPDATA%\Vanvas` when only
+   that folder exists.
 
 Development and test runs override the root with
 `D:\Projects\vanvas\userdata` or `D:\Projects\vanvas\userdata\desktop-e2e`, so
@@ -208,11 +211,11 @@ Layout:
 
 ```text
 <root>/
-  boards/<id>.vanvas.json
-  backups/<id>/previous.vanvas.json
+  boards/<id>.underlay.json                    (legacy <id>.vanvas.json read in place)
+  backups/<id>/previous.underlay.json          (legacy previous.vanvas.json read)
   backups/<id>/snapshot-YYYYMMDD-HHMMSS.json   (up to 8, at most every 10 min)
-  trash/<id>-YYYYMMDD-HHMMSS-mmm.vanvas.json
-  logs/vanvas.log                              (rotated at 2 MB)
+  trash/<id>-YYYYMMDD-HHMMSS-mmm.underlay.json
+  logs/underlay.log                            (rotated at 2 MB)
   settings.json
   settings.previous.json
   exports/
@@ -222,7 +225,8 @@ Layout:
 - Saves write a temporary file in the same directory and rename it over the main
   file, so a crash cannot leave a half-written board.
 - Before replacing an existing board, the current file is copied to
-  `previous.vanvas.json`. Periodic snapshots are pruned to the newest eight.
+  `previous.underlay.json` (or the legacy `previous.vanvas.json` fallback).
+  Periodic snapshots are pruned to the newest eight.
 - Loading prefers the newest valid pending temp file if it is at least as new as
   the main file, then the main file, then the previous backup.
 - IDs are validated against path traversal; names are trimmed and length-limited;
@@ -382,8 +386,8 @@ smoke were not verified in this build.
   an isolated data root to confirm it serves packaged assets, includes the
   highlighter action, persists a board, and performs hide/show, desktop mode, and
   save operations. Final result: 11 checks passed.
-- **Static checks and unit tests:** TypeScript and ESLint are clean; 33 Vitest
-  and 12 Rust tests pass. The `desktop:surface` lifecycle suite (attach, detach,
+- **Static checks and unit tests:** TypeScript and ESLint are clean; 35 Vitest
+  and 15 Rust tests pass. The `desktop:surface` lifecycle suite (attach, detach,
   window-loss recovery, safe mode, and an opt-in Explorer restart) is authored
   but has not been run, and the current release executable has not been
   smoke-tested. See `docs/FINAL_REPORT.md` for commands, artifacts, hashes, and
@@ -392,7 +396,7 @@ smoke were not verified in this build.
 ## 9. Disk and environment
 
 - `scripts/env.sh` places `TEMP`, `TMP`, `TMPDIR`, npm cache/temp, `CARGO_HOME`,
-  `CARGO_TARGET_DIR`, the WebView2 profile, and `VANVAS_DATA_DIR` on `D:`.
+  `CARGO_TARGET_DIR`, the WebView2 profile, and `UNDERLAY_DATA_DIR` on `D:`.
 - Rust and Node toolchains were already installed on `C:` before this project;
   they were used as-is, not relocated or enlarged. The build does not install
   global packages.
@@ -421,6 +425,7 @@ smoke were not verified in this build.
   state, and `--autostart` quiet launch were verified.
 - Rotation, clipboard text/image paste, and image insertion rely on Excalidraw
   and were not individually automated.
-- The unsigned NSIS installer was produced and its executable smoke-tested, but
-  the installer itself was not installed on a clean machine. Packaging status is
-  recorded in `docs/FINAL_REPORT.md`.
+- An unsigned NSIS installer was rebuilt under the Underlay identity after the
+  desktop-canvas changes, but neither the renamed executable nor the installer
+  was smoke-tested, and the installer was not installed on a clean machine.
+  Packaging status is recorded in `docs/FINAL_REPORT.md`.

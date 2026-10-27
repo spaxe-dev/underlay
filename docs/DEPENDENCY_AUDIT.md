@@ -1,7 +1,7 @@
 # Dependency and license audit
 
 Last updated: 2026-10-27
-Scope: direct dependencies of the Vanvas application at version 0.1.0.
+Scope: direct dependencies of the Underlay application at version 0.1.0.
 
 This audit records what is actually installed. Versions come from
 `package-lock.json` and `src-tauri/Cargo.lock`; licenses come from each installed
@@ -73,11 +73,11 @@ GPL/AGPL dependency is used directly. The lockfile also contains transitive
 crates under permissive licenses. No third-party Rust source was vendored into
 this repository.
 
-## Platform components (not redistributed by Vanvas)
+## Platform components (not redistributed by Underlay)
 
 - **Microsoft Edge WebView2 Runtime** (proprietary Microsoft component) renders
   the UI on Windows. Tauri uses the Evergreen runtime installed by Windows/Edge.
-  Vanvas does not bundle or redistribute WebView2 binaries. If the runtime is
+  Underlay does not bundle or redistribute WebView2 binaries. If the runtime is
   absent, the OS may prompt the user to install it.
 - **Rust toolchain and Windows SDK** are build-time prerequisites, not shipped.
 - **Node.js/npm** are build-time prerequisites, not shipped.
