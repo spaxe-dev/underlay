@@ -674,12 +674,14 @@ mod imp {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         GetAsyncKeyState, GetFocus, SetFocus, VK_MENU,
     };
+    #[cfg(debug_assertions)]
+    use windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        CallNextHookEx, CreateWindowExW, DefWindowProcW, DispatchMessageW,
-        EnumChildWindows, EnumWindows, FindWindowExW, FindWindowW, GetAncestor, GetClassNameW,
-        GetForegroundWindow, GetMessageW, GetParent, GetWindowLongPtrW, GetWindowRect,
-        GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, IsZoomed, MoveWindow,
-        PostMessageW, PostThreadMessageW, RegisterClassW, SendMessageTimeoutW, SetForegroundWindow,
+        CallNextHookEx, CreateWindowExW, DefWindowProcW, DispatchMessageW, EnumChildWindows,
+        EnumWindows, FindWindowExW, FindWindowW, GetAncestor, GetClassNameW, GetForegroundWindow,
+        GetMessageW, GetParent, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
+        IsIconic, IsWindow, IsWindowVisible, IsZoomed, MoveWindow, PostMessageW,
+        PostThreadMessageW, RegisterClassW, SendMessageTimeoutW, SetForegroundWindow,
         SetLayeredWindowAttributes, SetParent, SetWindowLongPtrW, SetWindowPos, SetWindowsHookExW,
         ShowWindow, TranslateMessage, UnhookWindowsHookEx, WindowFromPoint, GA_ROOT, GWL_EXSTYLE,
         GWL_STYLE, HC_ACTION, MSLLHOOKSTRUCT, SMTO_ABORTIFHUNG, SWP_FRAMECHANGED, SWP_NOACTIVATE,
@@ -687,8 +689,6 @@ mod imp {
         WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE,
         WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WNDCLASSW,
     };
-    #[cfg(debug_assertions)]
-    use windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow;
 
     pub type HWndRaw = HWND;
 
