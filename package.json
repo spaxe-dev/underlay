@@ -2,7 +2,12 @@
   "name": "underlay",
   "private": true,
   "version": "0.1.0",
-  "description": "Underlay — a persistent spatial thinking space for Windows.",
+  "description": "A local-first infinite whiteboard that lives on the Windows desktop.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/spaxe-dev/underlay.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

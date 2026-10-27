@@ -11,7 +11,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Repo = 'D:\Projects\vanvas'
+$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Exe = Join-Path $Repo 'build\poc-target\debug\vanvas-desktop-host-poc.exe'
 $ArtifactDir = Join-Path $Repo 'artifacts\poc'
 New-Item -ItemType Directory -Force -Path $ArtifactDir | Out-Null

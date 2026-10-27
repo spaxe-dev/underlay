@@ -33,7 +33,7 @@ $hdc = $g.GetHdc()
 $ok = [W3]::PrintWindow($progman, $hdc, 2)
 $g.ReleaseHdc($hdc)
 $g.Dispose()
-$outDir = 'D:\Projects\vanvas\artifacts\recon'
+$outDir = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path 'artifacts\recon'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $path = Join-Path $outDir 'progman-printwindow.png'
 $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)

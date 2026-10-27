@@ -1,4 +1,3 @@
-# Keep this experiment's build output on D: even though it lives inside the
-# main repository (whose .cargo/config.toml points at build/tauri-target).
+# Keep this experiment's build output in the main repository's build folder.
 [build]
-target-dir = 'D:\Projects\vanvas\build\poc-target'
+target-dir = '../../build/poc-target'

@@ -1,2 +1,2 @@
 [build]
-target-dir = "D:\\Projects\\vanvas\\build\\tauri-target"
+target-dir = "build/tauri-target"
