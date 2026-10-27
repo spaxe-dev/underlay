@@ -11,5 +11,5 @@ export npm_config_tmp="$PROJECT_ROOT\\temp"
 export CARGO_HOME="$PROJECT_ROOT\\cache\\cargo"
 export CARGO_TARGET_DIR="$PROJECT_ROOT_UNIX/build/tauri-target"
 export WEBVIEW2_USER_DATA_FOLDER="$PROJECT_ROOT\\userdata\\webview2"
-export VANVAS_DATA_DIR="$PROJECT_ROOT\\userdata"
+export UNDERLAY_DATA_DIR="$PROJECT_ROOT\\userdata"
 mkdir -p "$PROJECT_ROOT_UNIX"/{temp,cache/npm,cache/cargo,build,logs,userdata,artifacts}

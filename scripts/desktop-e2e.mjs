@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const appExe = path.join(projectRoot, "build", "tauri-target", "debug", "vanvas.exe");
+const appExe = path.join(projectRoot, "build", "tauri-target", "debug", "underlay.exe");
 const dataRoot = path.join(projectRoot, "userdata", "desktop-e2e");
 const webviewRoot = path.join(dataRoot, "webview2");
 const artifactsDir = path.join(projectRoot, "artifacts", "desktop");
@@ -97,7 +97,7 @@ public class VW {
 function windowInfo() {
   const script = `
 Add-Type -TypeDefinition '${WINDOW_HELPER.replace(/'/g, "''")}'
-$p = Get-Process vanvas -ErrorAction Stop | Select-Object -First 1
+$p = Get-Process underlay -ErrorAction Stop | Select-Object -First 1
 $h = [VW]::Find([uint32]$p.Id)
 $r = New-Object VW+RECT
 $visible = $false
@@ -142,7 +142,7 @@ Start-Sleep -Milliseconds 80
 function closeWindow() {
   const script = `
 Add-Type -TypeDefinition '${WINDOW_HELPER.replace(/'/g, "''")}'
-$p = Get-Process vanvas -ErrorAction Stop | Select-Object -First 1
+$p = Get-Process underlay -ErrorAction Stop | Select-Object -First 1
 $h = [VW]::Find([uint32]$p.Id)
 if ($h -ne [IntPtr]::Zero) {
   [VW]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
@@ -152,7 +152,7 @@ if ($h -ne [IntPtr]::Zero) {
 
 function appRunning() {
   try {
-    return powershell("if (Get-Process vanvas -ErrorAction SilentlyContinue) { 'yes' } else { 'no' }") === "yes";
+    return powershell("if (Get-Process underlay -ErrorAction SilentlyContinue) { 'yes' } else { 'no' }") === "yes";
   } catch {
     return false;
   }
@@ -217,7 +217,7 @@ async function launch(extraArgs = []) {
     cwd: projectRoot,
     env: {
       ...process.env,
-      VANVAS_DATA_DIR: dataRoot,
+      UNDERLAY_DATA_DIR: dataRoot,
       WEBVIEW2_USER_DATA_FOLDER: webviewRoot,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: debugArgs,
     },
@@ -346,8 +346,8 @@ async function launch(extraArgs = []) {
     await cdp.send("Input.insertText", { text });
   };
 
-  const scene = () => evaluate("window.__vanvas.getScene()");
-  const appState = () => evaluate("window.__vanvas.getAppState()");
+  const scene = () => evaluate("window.__underlay.getScene()");
+  const appState = () => evaluate("window.__underlay.getAppState()");
 
   return { cdp, evaluate, screenshot, click, doubleClick, press, insertText, scene, appState };
 }
@@ -355,7 +355,7 @@ async function launch(extraArgs = []) {
 async function boardFiles() {
   const dir = path.join(dataRoot, "boards");
   const files = await readdir(dir).catch(() => []);
-  return files.filter((file) => file.endsWith(".vanvas.json"));
+  return files.filter((file) => file.endsWith(".underlay.json"));
 }
 
 async function readBoard(file) {
@@ -380,17 +380,17 @@ async function main() {
   let app = await launch();
   try {
     const { cdp, evaluate, screenshot, click, doubleClick, press, insertText, scene } = app;
-    await waitFor("Vanvas to finish booting", async () =>
+    await waitFor("Underlay to finish booting", async () =>
       evaluate(
-        "Boolean(document.querySelector('.excalidraw') && window.__vanvas && window.__vanvas.getAppState())",
+        "Boolean(document.querySelector('.excalidraw') && window.__underlay && window.__underlay.getAppState())",
       ),
     );
     await sleep(800);
 
     const boot = await evaluate(() => ({
-      storeKind: window.__vanvas.storeKind,
+      storeKind: window.__underlay.storeKind,
       title: document.title,
-      board: window.__vanvas.getBoard(),
+      board: window.__underlay.getBoard(),
       welcome: Boolean(document.querySelector(".welcome-screen-center")),
       canvas: Boolean(document.querySelector("canvas")),
       desktopHint: Boolean(document.querySelector(".desktop-hint")),
@@ -429,12 +429,12 @@ async function main() {
     await press("Escape", "Escape", 27);
     await sleep(300);
 
-    await evaluate("window.__vanvas.addSticky()");
+    await evaluate("window.__underlay.addSticky()");
     await waitFor("a sticky note", async () => (await scene()).length >= 2);
     const stickyPoint = await evaluate(() => {
-      const elements = window.__vanvas.getScene();
+      const elements = window.__underlay.getScene();
       const note = elements.find((element) => element.type === "rectangle");
-      const state = window.__vanvas.getAppState();
+      const state = window.__underlay.getAppState();
       const zoom = state.zoom?.value ?? state.zoom;
       const rect = document.querySelector(".excalidraw").getBoundingClientRect();
       return {
@@ -474,18 +474,18 @@ async function main() {
     );
     await screenshot("03-desktop-sticky");
 
-    const boardId = (await evaluate("window.__vanvas.getBoard()")).id;
+    const boardId = (await evaluate("window.__underlay.getBoard()")).id;
     const countBeforeReload = (await scene()).length;
     await cdp.send("Page.reload", { ignoreCache: true });
     await waitFor("the desktop app to reload", async () =>
       evaluate(
-        "Boolean(document.querySelector('.excalidraw') && window.__vanvas && window.__vanvas.getAppState())",
+        "Boolean(document.querySelector('.excalidraw') && window.__underlay && window.__underlay.getAppState())",
       ),
     );
     await sleep(900);
     const reloaded = await evaluate(() => ({
-      id: window.__vanvas.getBoard()?.id,
-      scene: window.__vanvas.getScene(),
+      id: window.__underlay.getBoard()?.id,
+      scene: window.__underlay.getScene(),
     }));
     check(
       "reloading the desktop app restores the saved board",
@@ -652,7 +652,7 @@ async function main() {
     await screenshot("06-desktop-restored");
 
     const countBeforeClose = (await scene()).length;
-    await evaluate("window.__vanvas.addSticky()");
+    await evaluate("window.__underlay.addSticky()");
     const countAfterAdd = await waitFor("the new sticky to appear", async () => {
       const count = (await scene()).length;
       return count > countBeforeClose ? count : null;
@@ -695,7 +695,7 @@ async function main() {
   } finally {
     if (app) {
       app.cdp.socket.close();
-      powershell("Stop-Process -Name vanvas -Force -ErrorAction SilentlyContinue; exit 0");
+      powershell("Stop-Process -Name underlay -Force -ErrorAction SilentlyContinue; exit 0");
     }
   }
 
@@ -703,7 +703,7 @@ async function main() {
   try {
     const { evaluate } = autostartApp;
     await waitFor("the quiet startup webview", async () =>
-      evaluate("Boolean(window.__vanvas && document.querySelector('.excalidraw'))"),
+      evaluate("Boolean(window.__underlay && document.querySelector('.excalidraw'))"),
     );
     await sleep(600);
     const quiet = windowInfo();
@@ -728,7 +728,7 @@ async function main() {
     await waitForExit();
     autostartApp.cdp.socket.close();
   } finally {
-    powershell("Stop-Process -Name vanvas -Force -ErrorAction SilentlyContinue; exit 0");
+    powershell("Stop-Process -Name underlay -Force -ErrorAction SilentlyContinue; exit 0");
   }
 
   log("");

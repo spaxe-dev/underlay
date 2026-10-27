@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const appUrl = process.env.VANVAS_E2E_URL ?? "http://127.0.0.1:1420/";
+const appUrl = process.env.UNDERLAY_E2E_URL ?? "http://127.0.0.1:1420/";
 const edgePath =
   process.env.EDGE_PATH ??
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
@@ -321,17 +321,17 @@ async function main() {
       await cdp.send("Input.insertText", { text });
     };
 
-    const scene = () => evaluate("window.__vanvas.getScene()");
-    const appState = () => evaluate("window.__vanvas.getAppState()");
+    const scene = () => evaluate("window.__underlay.getScene()");
+    const appState = () => evaluate("window.__underlay.getAppState()");
     const zoomOf = (state) =>
       typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value;
 
     try {
       await waitFor(
-        "the Vanvas shell to boot",
+        "the Underlay shell to boot",
         async () =>
           evaluate(
-            "Boolean(document.querySelector('.excalidraw') && window.__vanvas && document.querySelector('.topbar'))",
+            "Boolean(document.querySelector('.excalidraw') && window.__underlay && document.querySelector('.topbar'))",
           ),
         45000,
       );
@@ -341,7 +341,7 @@ async function main() {
         title: document.title,
         readyState: document.readyState,
         hasShell: Boolean(document.querySelector(".excalidraw")),
-        hasHook: Boolean(window.__vanvas),
+        hasHook: Boolean(window.__underlay),
         hasTopbar: Boolean(document.querySelector(".topbar")),
         body: document.body?.innerText?.slice(0, 600) ?? "",
       })).catch((inner) => ({ evaluateError: String(inner) }));
@@ -364,8 +364,8 @@ async function main() {
     );
 
     const boot = await evaluate(() => ({
-      board: window.__vanvas.getBoard(),
-      storeKind: window.__vanvas.storeKind,
+      board: window.__underlay.getBoard(),
+      storeKind: window.__underlay.storeKind,
       welcome: Boolean(document.querySelector(".welcome-screen-center")),
       canvas: Boolean(document.querySelector("canvas")),
       title: document.title,
@@ -391,9 +391,9 @@ async function main() {
     );
 
     const stickyPoint = await evaluate(() => {
-      const elements = window.__vanvas.getScene();
+      const elements = window.__underlay.getScene();
       const note = elements.find((element) => element.type === "rectangle");
-      const state = window.__vanvas.getAppState();
+      const state = window.__underlay.getAppState();
       const zoom = state.zoom?.value ?? state.zoom;
       const rect = document.querySelector(".excalidraw").getBoundingClientRect();
       return {
@@ -409,11 +409,11 @@ async function main() {
         "Boolean(document.activeElement && document.activeElement.tagName === 'TEXTAREA')",
       ),
     );
-    await insertText("Hello Vanvas");
+    await insertText("Hello Underlay");
     await press("Escape", "Escape", 27);
     await waitFor("the edited label to be committed", async () => {
       const current = await scene();
-      return current.some((element) => element.text === "Hello Vanvas");
+      return current.some((element) => element.text === "Hello Underlay");
     });
     check("sticky note text can be edited in place", true);
     await screenshot("02-sticky");
@@ -497,9 +497,9 @@ async function main() {
 
     await press("v", "KeyV", 86);
     const rectEdge = await evaluate((rectangleId) => {
-      const elements = window.__vanvas.getScene();
+      const elements = window.__underlay.getScene();
       const element = elements.find((entry) => entry.id === rectangleId);
-      const state = window.__vanvas.getAppState();
+      const state = window.__underlay.getAppState();
       const zoom = state.zoom?.value ?? state.zoom;
       const root = document.querySelector(".excalidraw").getBoundingClientRect();
       return {
@@ -532,8 +532,8 @@ async function main() {
       return rectangle ?? null;
     });
     const transformScene = await evaluate((id) => {
-      const element = window.__vanvas.getScene().find((entry) => entry.id === id);
-      const state = window.__vanvas.getAppState();
+      const element = window.__underlay.getScene().find((entry) => entry.id === id);
+      const state = window.__underlay.getAppState();
       const root = document.querySelector(".excalidraw").getBoundingClientRect();
       return {
         x: element.x,
@@ -549,7 +549,7 @@ async function main() {
     await press("v", "KeyV", 86);
     await sleep(150);
     const selectionAfterTool = await evaluate(() => ({
-      selected: Object.keys(window.__vanvas.getAppState().selectedElementIds ?? {}),
+      selected: Object.keys(window.__underlay.getAppState().selectedElementIds ?? {}),
       editing: document.activeElement?.tagName,
     }));
     if (!selectionAfterTool.selected.includes(transformRect.id)) {
@@ -557,7 +557,7 @@ async function main() {
       await sleep(250);
     }
     const selected = await evaluate((id) => ({
-      selected: Object.keys(window.__vanvas.getAppState().selectedElementIds ?? {}).includes(id),
+      selected: Object.keys(window.__underlay.getAppState().selectedElementIds ?? {}).includes(id),
       active: document.activeElement?.tagName,
     }), transformRect.id);
     check("a rectangle can be selected on the canvas", selected.selected, JSON.stringify(selected));
@@ -651,12 +651,12 @@ async function main() {
       ),
     );
     const manualSave = await evaluate(() => {
-      const board = window.__vanvas.getBoard();
-      const stored = JSON.parse(localStorage.getItem("vanvas.boards.v1") ?? "[]");
+      const board = window.__underlay.getBoard();
+      const stored = JSON.parse(localStorage.getItem("underlay.boards.v1") ?? "[]");
       return {
-        status: window.__vanvas.getSaveStatus(),
+        status: window.__underlay.getSaveStatus(),
         pill: document.querySelector(".save-pill")?.textContent?.trim() ?? "",
-        sceneCount: window.__vanvas.getScene().length,
+        sceneCount: window.__underlay.getScene().length,
         storedCount:
           stored.find((entry) => entry.id === board.id)?.scene?.elements?.length ?? -1,
       };
@@ -676,7 +676,7 @@ async function main() {
     await sleep(250);
     const exportItem = await evaluate(() => {
       const item = [...document.querySelectorAll(".dropdown-menu-item")].find((entry) =>
-        entry.textContent?.includes("Export Vanvas board"),
+        entry.textContent?.includes("Export Underlay board"),
       );
       if (!item) return null;
       const rect = item.getBoundingClientRect();
@@ -687,12 +687,12 @@ async function main() {
       await click(exportItem.x, exportItem.y);
       await waitFor("the board file to download", async () => {
         const files = await readdir(downloadsDir).catch(() => []);
-        return files.some((file) => file.endsWith(".vanvas"));
+        return files.some((file) => file.endsWith(".underlay"));
       });
       const files = await readdir(downloadsDir);
       const exportedPath = path.join(
         downloadsDir,
-        files.find((file) => file.endsWith(".vanvas")),
+        files.find((file) => file.endsWith(".underlay")),
       );
       const exported = JSON.parse(await readFile(exportedPath, "utf8"));
       check(
@@ -712,15 +712,15 @@ async function main() {
       );
     }
 
-    await evaluate("window.__vanvas.flush()");
+    await evaluate("window.__underlay.flush()");
     await sleep(300);
     const savedStatus = await evaluate(() => ({
-      status: window.__vanvas.getSaveStatus(),
+      status: window.__underlay.getSaveStatus(),
       pill: document.querySelector(".save-pill")?.textContent?.trim() ?? "",
-      stored: JSON.parse(localStorage.getItem("vanvas.boards.v1") ?? "[]"),
+      stored: JSON.parse(localStorage.getItem("underlay.boards.v1") ?? "[]"),
     }));
     const elementCount = (await scene()).length;
-    const boardId = (await evaluate("window.__vanvas.getBoard()")).id;
+    const boardId = (await evaluate("window.__underlay.getBoard()")).id;
     check(
       "autosave writes the full scene to local storage",
       Array.isArray(savedStatus.stored) &&
@@ -732,22 +732,22 @@ async function main() {
     await screenshot("06-saved");
 
     await cdp.send("Page.reload", { ignoreCache: true });
-    await waitFor("Vanvas to boot after reload", async () =>
+    await waitFor("Underlay to boot after reload", async () =>
       evaluate(
-        "Boolean(document.querySelector('.excalidraw') && window.__vanvas && window.__vanvas.getAppState())",
+        "Boolean(document.querySelector('.excalidraw') && window.__underlay && window.__underlay.getAppState())",
       ),
     );
     await sleep(900);
     const afterReload = await evaluate(() => ({
-      board: window.__vanvas.getBoard(),
-      scene: window.__vanvas.getScene(),
+      board: window.__underlay.getBoard(),
+      scene: window.__underlay.getScene(),
       theme: document.documentElement.dataset.theme,
     }));
     check("reload reopens the same board", afterReload.board.id === boardId);
     check(
       "reload restores every element including the sticky label",
       afterReload.scene.length === elementCount &&
-        afterReload.scene.some((element) => element.text === "Hello Vanvas"),
+        afterReload.scene.some((element) => element.text === "Hello Underlay"),
       `${afterReload.scene.length} vs ${elementCount}`,
     );
     check("theme defaults to dark before toggling", afterReload.theme === "dark");
@@ -770,15 +770,15 @@ async function main() {
         "document.querySelector('.excalidraw').classList.contains('theme--dark')",
       )) === false &&
         (await evaluate(
-          "window.__vanvas.getAppState().viewBackgroundColor",
+          "window.__underlay.getAppState().viewBackgroundColor",
         )) === "#101522",
     );
     await screenshot("08-light");
 
     await cdp.send("Page.reload", { ignoreCache: true });
-    await waitFor("Vanvas to boot after the theme change", async () =>
+    await waitFor("Underlay to boot after the theme change", async () =>
       evaluate(
-        "Boolean(document.querySelector('.excalidraw') && window.__vanvas && window.__vanvas.getAppState())",
+        "Boolean(document.querySelector('.excalidraw') && window.__underlay && window.__underlay.getAppState())",
       ),
     );
     await sleep(900);
@@ -811,7 +811,7 @@ async function main() {
     try {
       await waitFor("the board background to change", async () => {
         backgroundNow = await evaluate(
-          "window.__vanvas.getAppState().viewBackgroundColor",
+          "window.__underlay.getAppState().viewBackgroundColor",
         );
         return backgroundNow === "#EDF2EF";
       });
@@ -823,10 +823,10 @@ async function main() {
       backgroundOptionFound && backgroundNow === "#EDF2EF",
       backgroundNow,
     );
-    await evaluate("window.__vanvas.flush()");
+    await evaluate("window.__underlay.flush()");
     await sleep(200);
     const storedBackground = await evaluate((id) => {
-      const boards = JSON.parse(localStorage.getItem("vanvas.boards.v1") ?? "[]");
+      const boards = JSON.parse(localStorage.getItem("underlay.boards.v1") ?? "[]");
       return boards.find((entry) => entry.id === id)?.scene?.appState
         ?.viewBackgroundColor;
     }, boardId);
@@ -891,7 +891,7 @@ async function main() {
     });
     await click(createButton.x, createButton.y);
     await waitFor("the new board to become active", async () => {
-      const board = await evaluate("window.__vanvas.getBoard()");
+      const board = await evaluate("window.__underlay.getBoard()");
       return board?.name === "E2E second board";
     });
     await sleep(300);
@@ -902,7 +902,7 @@ async function main() {
     check(
       "both boards are stored",
       (await evaluate(
-        "JSON.parse(localStorage.getItem('vanvas.boards.v1') ?? '[]').length",
+        "JSON.parse(localStorage.getItem('underlay.boards.v1') ?? '[]').length",
       )) === 2,
     );
     await screenshot("12-new-board");
@@ -923,7 +923,7 @@ async function main() {
     });
     await click(firstBoardRow.x, firstBoardRow.y);
     await waitFor("the first board to reopen", async () => {
-      const board = await evaluate("window.__vanvas.getBoard()");
+      const board = await evaluate("window.__underlay.getBoard()");
       return board?.id === boardId;
     });
     await sleep(400);
@@ -973,16 +973,16 @@ async function main() {
         }
         await cdp.send("Page.setInterceptFileChooserDialog", { enabled: false });
         await waitFor("the imported board to activate", async () => {
-          const board = await evaluate("window.__vanvas.getBoard()");
+          const board = await evaluate("window.__underlay.getBoard()");
           return board?.id !== boardId;
         });
         await sleep(300);
         const imported = await evaluate(() => ({
-          board: window.__vanvas.getBoard(),
-          scene: window.__vanvas.getScene(),
-          count: JSON.parse(localStorage.getItem("vanvas.boards.v1") ?? "[]")
+          board: window.__underlay.getBoard(),
+          scene: window.__underlay.getScene(),
+          count: JSON.parse(localStorage.getItem("underlay.boards.v1") ?? "[]")
             .length,
-          name: window.__vanvas.getBoard()?.name,
+          name: window.__underlay.getBoard()?.name,
         }));
         check(
           "importing a board file restores its scene",
@@ -1040,7 +1040,7 @@ async function main() {
       cdp.exceptions.join(" | ").slice(0, 400),
     );
 
-    await evaluate("window.__vanvas.flush()");
+    await evaluate("window.__underlay.flush()");
   } finally {
     if (socket && socket.readyState === WebSocket.OPEN) socket.close();
     browser.kill();

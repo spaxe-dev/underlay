@@ -6,14 +6,14 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const appExe =
-  process.env.VANVAS_DESKTOP_EXE ??
-  path.join(projectRoot, "build", "tauri-target", "release", "vanvas.exe");
+  process.env.UNDERLAY_DESKTOP_EXE ??
+  path.join(projectRoot, "build", "tauri-target", "release", "underlay.exe");
 const dataRoot =
-  process.env.VANVAS_DESKTOP_DATA ??
+  process.env.UNDERLAY_DESKTOP_DATA ??
   path.join(projectRoot, "userdata", "release-smoke");
 const webviewRoot = path.join(dataRoot, "webview2");
 const artifactsDir = path.join(projectRoot, "artifacts", "desktop-release");
-const debugPort = Number(process.env.VANVAS_DESKTOP_CDP_PORT ?? 9335);
+const debugPort = Number(process.env.UNDERLAY_DESKTOP_CDP_PORT ?? 9335);
 
 const failures = [];
 const skips = [];
@@ -96,7 +96,7 @@ public class VWR {
 function windowInfo() {
   const script = `
 Add-Type -TypeDefinition '${WINDOW_HELPER.replace(/'/g, "''")}'
-$p = Get-Process vanvas -ErrorAction Stop | Select-Object -First 1
+$p = Get-Process underlay -ErrorAction Stop | Select-Object -First 1
 $h = [VWR]::Find([uint32]$p.Id)
 [PSCustomObject]@{
   visible = if ($h -ne [IntPtr]::Zero) { [VWR]::IsWindowVisible($h) } else { $false }
@@ -123,7 +123,7 @@ function appRunning() {
   try {
     return (
       powershell(
-        "if (Get-Process vanvas -ErrorAction SilentlyContinue) { 'yes' } else { 'no' }",
+        "if (Get-Process underlay -ErrorAction SilentlyContinue) { 'yes' } else { 'no' }",
       ) === "yes"
     );
   } catch {
@@ -169,7 +169,7 @@ class Cdp {
 
 async function boardFiles() {
   return (await readdir(path.join(dataRoot, "boards")).catch(() => []))
-    .filter((file) => file.endsWith(".vanvas.json"));
+    .filter((file) => file.endsWith(".underlay.json"));
 }
 
 async function launch() {
@@ -177,7 +177,7 @@ async function launch() {
     cwd: projectRoot,
     env: {
       ...process.env,
-      VANVAS_DATA_DIR: dataRoot,
+      UNDERLAY_DATA_DIR: dataRoot,
       WEBVIEW2_USER_DATA_FOLDER: webviewRoot,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort} --remote-allow-origins=*`,
     },
@@ -245,7 +245,7 @@ async function main() {
     throw new Error(`Refusing to clear a test data folder outside ${safeDataRoot}`);
   }
   if (appRunning()) {
-    throw new Error("A vanvas process is already running. Quit it before the release smoke test.");
+    throw new Error("An Underlay process is already running. Quit it before the release smoke test.");
   }
   await rm(dataRoot, { recursive: true, force: true });
   await mkdir(artifactsDir, { recursive: true });
@@ -285,7 +285,7 @@ async function main() {
     log(`INFO  release URL ${boot.href}`);
     check(
       "the release app renders the canvas",
-      boot.canvas && boot.title.includes("Vanvas"),
+      boot.canvas && boot.title.includes("Underlay"),
       `${boot.boardName}; ${boot.title}`,
     );
     check(
@@ -430,7 +430,7 @@ async function main() {
     cdp.socket.close();
   } finally {
     if (appRunning()) {
-      powershell("Stop-Process -Name vanvas -Force -ErrorAction SilentlyContinue; exit 0");
+      powershell("Stop-Process -Name underlay -Force -ErrorAction SilentlyContinue; exit 0");
     }
   }
 

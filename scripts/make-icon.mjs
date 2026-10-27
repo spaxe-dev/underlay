@@ -1,4 +1,4 @@
-// Deterministically renders Vanvas' app icon (a warm "V" mark) without
+// Deterministically renders Underlay's app icon (a warm "U" mark) without
 // external image dependencies. Output feeds `tauri icon`.
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -29,15 +29,6 @@ function distanceToSegment(px, py, ax, ay, bx, by) {
   return Math.hypot(px - x, py - y);
 }
 
-function insideTriangle(px, py, ax, ay, bx, by, cx, cy) {
-  const d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by);
-  const d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy);
-  const d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay);
-  const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
-  const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
-  return !(hasNeg && hasPos);
-}
-
 for (let y = 0; y < SIZE; y += 1) {
   for (let x = 0; x < SIZE; x += 1) {
     let bg = 0;
@@ -49,10 +40,12 @@ for (let y = 0; y < SIZE; y += 1) {
         const py = y + (sy + 0.5) / SS;
         if (!insideRoundRect(px, py, 16, 16, SIZE - 32, SIZE - 32, 220)) continue;
         bg += 1;
-        const inV =
-          distanceToSegment(px, py, 292, 300, 512, 724) < 58 ||
-          distanceToSegment(px, py, 732, 300, 512, 724) < 58;
-        if (inV) mark += 1;
+        const arm =
+          distanceToSegment(px, py, 312, 300, 312, 620) < 58 ||
+          distanceToSegment(px, py, 712, 300, 712, 620) < 58;
+        const arcRadius = Math.hypot(px - 512, py - 620);
+        const bend = py >= 620 && arcRadius <= 258 && arcRadius >= 142;
+        if (arm || bend) mark += 1;
         if ((px - 760) ** 2 + (py - 264) ** 2 < 44 ** 2) dot += 1;
       }
     }

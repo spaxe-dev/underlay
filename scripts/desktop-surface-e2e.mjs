@@ -5,11 +5,11 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const appExe =
-  process.env.VANVAS_DESKTOP_EXE ??
-  path.join(projectRoot, "build", "tauri-target", "debug", "vanvas.exe");
+  process.env.UNDERLAY_DESKTOP_EXE ??
+  path.join(projectRoot, "build", "tauri-target", "debug", "underlay.exe");
 const dataRoot = path.join(projectRoot, "userdata", "desktop-surface-e2e");
 const artifactsDir = path.join(projectRoot, "artifacts", "desktop-surface");
-const debugPort = Number(process.env.VANVAS_SURFACE_CDP_PORT ?? 9337);
+const debugPort = Number(process.env.UNDERLAY_SURFACE_CDP_PORT ?? 9337);
 const debugArgs = `--remote-debugging-port=${debugPort} --remote-allow-origins=*`;
 const failures = [];
 const notes = [];
@@ -45,7 +45,7 @@ Add-Type -Namespace V -Name S -MemberDefinition @'
 public delegate bool EnumProc(IntPtr h, IntPtr p);
 public struct RECT { public int L,T,R,B; }
 '@
-$apps = @(Get-Process vanvas -ErrorAction SilentlyContinue)
+$apps = @(Get-Process underlay -ErrorAction SilentlyContinue)
 $ids = @($apps | ForEach-Object { $_.Id })
 $wins = New-Object System.Collections.ArrayList
 $cb = [V.S+EnumProc]{
@@ -79,7 +79,7 @@ $fgPid = 0
   tauriVisible = [bool](@($wins | Where-Object { $_.Vis -and $_.Class -eq 'Tauri Window' }).Count);
   largeVisible = @($wins | Where-Object { $_.Vis -and $_.W -ge 320 -and $_.Ht -ge 240 } | ForEach-Object { $_.H + ' ' + $_.Class + ' ' + $_.W + 'x' + $_.Ht });
   mainHidden = -not [bool](@($wins | Where-Object { $_.Vis -and $_.Class -eq 'Tauri Window' }).Count);
-  proxy = ($prog -ne [IntPtr]::Zero) -and ([V.S]::FindWindow('VanvasDesktopFocus', [NullString]::Value) -ne [IntPtr]::Zero);
+  proxy = ($prog -ne [IntPtr]::Zero) -and ([V.S]::FindWindow('UnderlayDesktopFocus', [NullString]::Value) -ne [IntPtr]::Zero);
   iconCount = $iconCount;
   iconsVisible = if ($lv -ne [IntPtr]::Zero) { [V.S]::IsWindowVisible($lv) } else { $false };
   foregroundPid = $fgPid;
@@ -104,7 +104,7 @@ $large = New-Object System.Collections.ArrayList
 $focus = New-Object System.Collections.ArrayList
 while ((Get-Date) -lt $deadline) {
   if ($appPid -eq 0) {
-    $p = Get-Process vanvas -ErrorAction SilentlyContinue | Sort-Object StartTime -Descending | Select-Object -First 1
+    $p = Get-Process underlay -ErrorAction SilentlyContinue | Sort-Object StartTime -Descending | Select-Object -First 1
     if ($p) { $appPid = $p.Id }
   }
   if ($appPid -ne 0) {
@@ -302,7 +302,7 @@ function spawnApp(args) {
     windowsHide: true,
     env: {
       ...process.env,
-      VANVAS_DATA_DIR: dataRoot,
+      UNDERLAY_DATA_DIR: dataRoot,
       WEBVIEW2_USER_DATA_FOLDER: path.join(dataRoot, "webview2"),
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: debugArgs,
     },
@@ -364,7 +364,7 @@ async function main() {
   );
   const before = state();
   if (before.appCount !== 0) {
-    throw new Error("Another Vanvas instance is running; quit it before the surface test.");
+    throw new Error("Another Underlay instance is running; quit it before the surface test.");
   }
   const expectedIcons = before.iconCount;
   check("desktop icon listview is visible before the test", before.iconsVisible === true, `icons=${expectedIcons}`);
@@ -385,11 +385,11 @@ async function main() {
       return status.attached;
     }, 30000, 500);
     const boot = await waitFor("the canvas page", () =>
-      cdp(`(() => window.__vanvas ? {
+      cdp(`(() => window.__underlay ? {
         title: document.title,
-        store: window.__vanvas.storeKind,
-        board: window.__vanvas.getBoard()?.id,
-        scene: window.__vanvas.getScene().length,
+        store: window.__underlay.storeKind,
+        board: window.__underlay.getBoard()?.id,
+        scene: window.__underlay.getScene().length,
         desktopHint: Boolean(document.querySelector(".desktop-hint")),
       } : null)()`), 30000);
     check("canvas boot uses the Tauri store", boot.store === "tauri", boot.store);
@@ -429,7 +429,7 @@ async function main() {
     check("reattach hides the normal window again", reattached.mainHidden === true);
     const iconCountAfterReattach = reattached.iconCount;
     check("reattach preserves the icon count", iconCountAfterReattach === expectedIcons, `${iconCountAfterReattach}/${expectedIcons}`);
-    const sceneBefore = await cdp("window.__vanvas.getScene().length");
+    const sceneBefore = await cdp("window.__underlay.getScene().length");
 
     watcher = watchStartup();
     watcherOut = "";
@@ -442,7 +442,7 @@ async function main() {
     }, 50000, 700);
     check("recovery reattaches the desktop surface", recovered.attached === true);
     await sleep(1000);
-    const recoveredScene = await cdp("window.__vanvas.getScene().length");
+    const recoveredScene = await cdp("window.__underlay.getScene().length");
     check("recovery restores the board content", recoveredScene >= sceneBefore, `${recoveredScene}/${sceneBefore}`);
     const recoveredState = state();
     check("recovery keeps the main window hidden", recoveredState.mainHidden === true);
@@ -452,9 +452,9 @@ async function main() {
     check("recovery watcher saw the app process", (lossWatch.appPid ?? 0) > 0, JSON.stringify(lossWatch));
     check("recovery does not flash the editor window", (lossWatch.large ?? []).length === 0, JSON.stringify(lossWatch.large ?? []));
 
-    if (process.env.VANVAS_TEST_EXPLORER_RESTART === "1") {
+    if (process.env.UNDERLAY_TEST_EXPLORER_RESTART === "1") {
       log("NOTE  restarting Explorer to verify shell recovery (disruptive, explicit opt-in)");
-      const sceneBeforeShell = await cdp("window.__vanvas.getScene().length");
+      const sceneBeforeShell = await cdp("window.__underlay.getScene().length");
       watcher = watchStartup(45);
       watcherOut = "";
       watcher.stdout.on("data", (chunk) => { watcherOut += chunk.toString(); });
@@ -478,7 +478,7 @@ async function main() {
         shellState.iconsVisible === true,
         `icons=${shellState.iconCount}`,
       );
-      const sceneAfterShell = await cdp("window.__vanvas.getScene().length");
+      const sceneAfterShell = await cdp("window.__underlay.getScene().length");
       check(
         "board content survives an Explorer restart",
         sceneAfterShell >= sceneBeforeShell,
