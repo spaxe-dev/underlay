@@ -6,8 +6,8 @@ Scope: direct dependencies of the Underlay application at version 0.1.0.
 This audit records what is actually installed. Versions come from
 `package-lock.json` and `src-tauri/Cargo.lock`; licenses come from each installed
 package's metadata (`package.json` license field or cached crate `Cargo.toml`).
-No version or license below is inferred from memory. The project is not publicly
-distributed, and no package has been published.
+No version or license below is inferred from memory. Underlay's source is
+published under the MIT License; no binary release or package publication exists.
 
 ## Runtime JavaScript dependencies
 
@@ -93,21 +93,20 @@ This avoids runtime CDN font downloads.
 The installed npm distribution does not include a per-font license file in that
 folder. The fonts originate from the Excalidraw project, which is MIT-licensed,
 but the individual font families may carry their own OFL or other licenses. This
-audit therefore does **not** claim specific font licenses. Before any public
-redistribution, the exact font license texts and attribution requirements must be
-collected and included in the release. Until then the app is a private build, which
-matches the brief's restriction on public release.
+audit therefore does **not** claim specific font licenses. Collect the exact font
+license texts and attribution requirements, and include them with any binary
+build, before distributing one.
 
 ## License compatibility summary
 
-- The application source has no declared project license yet. Choosing and adding
-  one is required before publishing source or binaries.
+- Underlay's own source is MIT-licensed (see `LICENSE`). That license does not
+  replace the licenses of its dependencies.
 - The runtime stack is MIT / Apache-2.0 / dual MIT-Apache-2.0 only. This is
-  compatible with an eventual permissive open-source release.
+  compatible with the MIT project license.
 - Lively Wallpaper (GPL-3.0) and tldraw (separate license key/watermark terms) were
   evaluated and deliberately not incorporated. See `docs/ARCHITECTURE.md`.
 - Excalidraw's npm package and the installed React packages carry MIT licenses.
-  Copyright notices from those packages must be preserved in a public release.
+  Copyright notices from those packages must be preserved in distributed builds.
 - No dependency requires network access or a paid license key at runtime.
 
 ## Reproducibility

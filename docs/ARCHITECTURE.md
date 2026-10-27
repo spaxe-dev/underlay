@@ -1,21 +1,16 @@
 # Underlay architecture
 
-Last updated: 2026-10-26
+Last updated: 2026-10-27
 
 Underlay is a Windows desktop-first, local-first infinite whiteboard. The product is
 delivered as a Tauri 2 application that hosts a React 18 + TypeScript interface
 around an embedded Excalidraw 0.18.1 canvas. No account, server, or network
 connection is required at runtime.
 
-The requested root directory `D:\Projects\DesktopCanvas` is a Windows junction to
-the implementation directory `D:\Projects\vanvas`:
-
-```text
-D:\Projects\DesktopCanvas  ->  D:\Projects\vanvas
-```
-
-All source, dependencies, caches, build output, logs, test profiles, and runtime
-data used during development live on `D:`. See "Disk and environment" below.
+The repository is self-contained: source, tests, scripts, and documentation live
+at the root, the native shell is under `src-tauri/`, and isolated experiments
+under `experiments/`. Build output, caches, logs, test profiles, and development
+data stay in gitignored folders.
 
 ## 1. Goals and non-goals
 
@@ -39,7 +34,7 @@ wallpaper-layer item):
   and shell menus.
 - Shell extensions, registry modifications outside an explicit launch-at-login
   opt-in, or permanent input capture.
-- Public release or installer distribution (not authorized by the build brief).
+- Public binary or installer distribution (no signed release is published).
 
 ## 2. Stack and foundation decisions
 
@@ -49,7 +44,7 @@ wallpaper-layer item):
 | UI layer | React 18.3.1 + TypeScript 5.9 | Excalidraw declares React 17/18/19 peers; React 18 is the pinned, tested combination. Strict TypeScript is enabled. |
 | Build tool | Vite 7.3.7 | Fast dev server and a static production bundle embedded by Tauri. |
 | Desktop shell | Tauri 2.12.5 + Rust | Small local application using the Windows WebView2 runtime instead of bundling a browser. Provides native window control, global shortcuts, tray, single-instance behavior, autostart, and file dialogs. |
-| Storage | JSON files on `D:` with atomic writes | Transparent, versionable, easy to back up and inspect, and independent of any database service. |
+| Storage | JSON files on disk with atomic writes | Transparent, versionable, easy to back up and inspect, and independent of any database service. |
 
 ### Alternatives considered
 
@@ -203,9 +198,9 @@ Default packaged data root resolution:
 3. `%LOCALAPPDATA%\Underlay`, or the pre-rename `%LOCALAPPDATA%\Vanvas` when only
    that folder exists.
 
-Development and test runs override the root with
-`D:\Projects\vanvas\userdata` or `D:\Projects\vanvas\userdata\desktop-e2e`, so
-development boards never mix with a packaged installation.
+Development and test runs override the root with `<repo>/userdata` or
+`<repo>/userdata/desktop-e2e`, so development boards never mix with a packaged
+installation.
 
 Layout:
 
@@ -396,21 +391,19 @@ smoke were not verified in this build.
 ## 9. Disk and environment
 
 - `scripts/env.sh` places `TEMP`, `TMP`, `TMPDIR`, npm cache/temp, `CARGO_HOME`,
-  `CARGO_TARGET_DIR`, the WebView2 profile, and `UNDERLAY_DATA_DIR` on `D:`.
-- Rust and Node toolchains were already installed on `C:` before this project;
-  they were used as-is, not relocated or enlarged. The build does not install
-  global packages.
-- `build/tauri-target` is the Cargo target directory, on `D:`.
-- No external models or datasets were downloaded. Excalidraw's bundled fonts and
+  `CARGO_TARGET_DIR`, the WebView2 profile, and `UNDERLAY_DATA_DIR` in gitignored
+  folders inside the repository.
+- Node and Rust are build-time prerequisites; the project does not install global
+  packages or bundle toolchains.
+- `build/tauri-target` is the Cargo target directory.
+- No external models or datasets are downloaded. Excalidraw's bundled fonts and
   locales are copied from `node_modules` into `public/excalidraw-assets` at
   prebuild time (about 15 MB).
-- The Tauri NSIS bundler downloaded its packaging tool cache to
-  `C:\Users\aadit\AppData\Local\tauri\NSIS` (about 7.9 MB), outside the redirected
-  Cargo/npm caches. It is build-time-only; the application and installer outputs
-  remain on `D:`.
-- Existing caches and user files were not deleted to make space. The only files
-  removed by tooling are temporary test profiles and build temp files created by
-  this project on `D:`.
+- The Tauri NSIS bundler caches its packaging tools under
+  `%LOCALAPPDATA%\tauri\NSIS` (about 7.9 MB). This is build-time-only; application
+  and installer outputs go to `build/`.
+- Temporary test profiles and build temp files are created inside the repository
+  and are gitignored.
 
 ## 10. Known technical debt
 

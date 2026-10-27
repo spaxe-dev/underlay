@@ -101,8 +101,9 @@ action because Excalidraw 0.18.1 has no dedicated highlighter tool. See
       and monitor/DPI verification remain before it can be treated as complete.
 - [ ] Optional standalone portable build.
 
-Public release, package publication, and pushing to a remote require explicit
-authorization that has not been given. Nothing in P3 may be published until then.
+Source publication is authorized (public GitHub repository). Binary/installer
+releases, package publication, signing, and any additional distribution require
+explicit authorization.
 
 ## Remaining verification gaps
 

@@ -24,7 +24,7 @@ switching.
   proxy, a wheel bridge for pan/zoom, startup surface selection, safe mode, and
   window-loss recovery. The normal window and legacy always-on-bottom mode remain
   fallbacks.
-- **Verified by hand in this session:** no-flash `--autostart` canvas startup
+- **Verified by hand during Phase 1:** no-flash `--autostart` canvas startup
   (no visible editor window, foreground stays with Explorer), attach in ~1–2 s,
   icons/taskbar/Start/search/Notepad coexistence, 83 icons visible and
   selectable, canvas drag/typing, detach/reattach, simulated window-loss
@@ -34,23 +34,23 @@ switching.
   surface-specific and not a release budget.
 - **Verification paused by request:** a real Explorer restart, monitor/DPI,
   sleep/lock, IME/touch, final Alt+right-click recheck, the new
-  `desktop:surface` suite, and release smoke were not run because the user asked
-  to stop desktop interaction for a study session. They are listed honestly as
-  unverified in `docs/DESKTOP_SURFACE_POC.md` and `docs/FINAL_REPORT.md`.
+  `desktop:surface` suite, and release smoke were not run because desktop
+  interaction was paused. They are listed honestly as unverified in
+  `docs/DESKTOP_SURFACE_POC.md` and `docs/FINAL_REPORT.md`.
 - **Identity rename:** the product, binary, bundle identifier, tray/event names,
   focus window class, storage extensions, and new data folder are Underlay. The
-  implementation folder remains `D:\Projects\vanvas`, and legacy Vanvas boards,
-  backups, browser storage, env vars, and an existing `D:\Vanvas` folder are
-  read/saved in place.
+  repository directory and historical `experiments/` snapshots retain the Vanvas
+  codename, and legacy Vanvas boards, backups, browser storage, env vars, and an
+  existing `D:\Vanvas` folder are read/saved in place.
 - **Suites after the rename:** typecheck and lint clean; 35 Vitest tests; 15
   Rust tests; 47 browser E2E checks; production frontend build clean. The 22
   desktop E2E checks and 11 packaged-release checks passed on pre-rename builds
   and were not re-run. A release `underlay.exe` and an Underlay NSIS installer
   were rebuilt with zero warnings; neither was installed or smoke-tested, and
   live desktop checks remain paused by request.
-- **Checkpoint:** code, tests, scripts, and documentation are being committed
-  locally in small commits. Nothing has been pushed, published, installed, or
-  signed.
+- **Checkpoint:** code, tests, scripts, and documentation are committed and the
+  source is published on GitHub. No binary, installer, or package has been
+  released, installed, or signed.
 
 ## Prior build status snapshot
 
@@ -70,24 +70,21 @@ switching.
 
 ## Environment and constraints
 
-- Requested root `D:\Projects\DesktopCanvas` exists as a junction to
-  `D:\Projects\vanvas`. All source, dependencies, caches, build output, logs,
-  profiles, and runtime data used by the project are on `D:`.
+- Development and verification used Windows 11 build 26300 with Node.js and Rust
+  installed as build prerequisites; no global packages were added for the app.
 - `scripts/env.sh` redirects TEMP/TMP/TMPDIR, npm cache/temp, CARGO_HOME,
-  CARGO_TARGET_DIR, WebView2 profile, and application data to `D:`.
-- Pre-existing Node and Rust toolchains remain on `C:`; they were used, not
-  installed or relocated. No destructive cleanup was run. Existing user files and
-  caches were left intact.
-- The Tauri CLI downloaded a ~7.9 MB NSIS packaging cache to
-  `C:\Users\aadit\AppData\Local\tauri\NSIS`; this is documented in the final
-  report.
-- No large models/datasets downloaded. No global packages installed for the app.
-- Public release/publishing explicitly withheld.
+  CARGO_TARGET_DIR, the WebView2 profile, and application data into gitignored
+  folders inside the repository.
+- The Tauri CLI caches its NSIS packaging tools under `%LOCALAPPDATA%\tauri\NSIS`;
+  this is documented in the final report.
+- No large models or datasets were downloaded.
+- The source is public; binary and installer releases remain withheld pending
+  explicit authorization.
 
 ## Milestones
 
-1. **Environment and scaffold (D:).** Project directory, junction, ignore rules,
-   env script, local npm cache, Cargo cache/target on D:.
+1. **Environment and scaffold.** Project directory, ignore rules, env script,
+   local npm cache, Cargo cache/target.
 2. **Engine integration.** Excalidraw React component, self-hosted fonts/locales,
    asset copy script, scene conversion, sticky factory, viewport/background
    sanitization.
@@ -168,20 +165,13 @@ switching.
    retention check for the built installer.
 2. CSP hardening for the packaged webview.
 3. Multi-monitor/mixed-DPI desktop-mode verification.
-4. Per-font license notices and project license choice before distribution.
+4. Per-font license notices before binary distribution; project source is MIT.
 5. Individual automation for rotation, clipboard paste, image insertion, and
    large-board performance.
-6. Code signing, auto-update, and any public release require explicit
+6. Code signing, auto-update, and any binary release require explicit
    authorization.
 
-## Disk checkpoints
+## Build outputs
 
-- Earlier QA checkpoint (before implementation): C: about 5.0 GiB free,
-  D: about 54 GiB free.
-- During the release build (2026-10-26 08:09 IST): C: 1.6 GiB free,
-  D: 51 GiB free. The C: change was not made by project files; the build used D:
-  for node_modules, npm cache, Cargo home, target, temp, and runtime profiles.
-  No cleanup was attempted to recover C: space.
-- Final (11:12 IST): C: 4.98 GiB free / 159.21 GiB used; D: 46.41 GiB free /
-  190.08 GiB used; ~9.0 GiB RAM free.
-- Final artifact and installer details: `docs/FINAL_REPORT.md`.
+- Release executable, installer hashes, and build notes: `docs/FINAL_REPORT.md`.
+- Build artifacts and logs are gitignored and stay local.

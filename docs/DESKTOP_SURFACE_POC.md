@@ -4,8 +4,8 @@ Last updated: 2026-10-27
 Status: Phase 0 complete and verified on this machine. Phase 1 is implemented in
 the production app and verified for attach, input, lifecycle, safe mode and
 simulated window loss. A real Explorer restart, monitor/DPI changes and the
-rebuilt release smoke test were deferred at the user's request during a study
-session; they are listed as unverified rather than passed.
+rebuilt release smoke test were deferred at the user's request; they are listed
+as unverified rather than passed.
 
 This document records the isolated native experiment required before changing the
 Underlay application, then the production integration that followed it. The Phase 0
@@ -26,7 +26,7 @@ reconnaissance and wrapper scripts). Phase 1 native source:
 - One desktop icon layout with 81 items.
 - Explorer owns `Progman`, `SHELLDLL_DefView`, `SysListView32`, the taskbar, and
   the shell menu.
-- POC storage/build: `build/poc-target` on `D:`; no system files, registry, or
+- POC storage/build: `build/poc-target`; no system files, registry, or
   shell settings were modified.
 
 ## 2. Actual window hierarchy
@@ -518,8 +518,8 @@ Implemented but **not verified in the final build**:
 - A real Explorer restart. `scripts/desktop-surface-e2e.mjs` contains an opt-in
   phase (`UNDERLAY_TEST_EXPLORER_RESTART=1`) that kills and restarts Explorer,
   records folder paths, waits for reattachment, checks icons and board content,
-  and verifies no flash or foreground theft. It was not run because the user
-  asked to stop desktop interaction for a study session. The same script's
+  and verifies no flash or foreground theft. It was not run because desktop
+  interaction was paused. The same script's
   startup/attach/detach/window-loss/safe-mode checks were also authored but not
   executed as a suite; the manual checks above used ad-hoc PowerShell and CDP.
 - Monitor removal/arrangement, mixed DPI, sleep/lock/unlock, and wallpaper

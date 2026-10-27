@@ -2,15 +2,16 @@
 
 Build: Underlay 0.1.0
 Date: 2026-10-27 (IST)
-Project root: `D:\Projects\vanvas` (requested `D:\Projects\DesktopCanvas` is a junction to it)
+Repository: underlay (Windows 11 build machine)
+Date: 2026-10-27 (IST)
 Status: **Desktop canvas implemented; core behavior verified on this machine.**
 The real Tauri/WebView2 canvas now reparents behind desktop icons as the primary
 desktop presentation, with the normal window and legacy always-on-bottom mode as
 fallbacks. Final live checks (real Explorer restart, monitor/DPI, and packaged
-release smoke) were deferred at the user's request during a study session and are
-reported as unverified, not passed. A release executable and an NSIS installer
-were rebuilt under the Underlay identity; neither was installed or smoke-tested.
-Nothing was pushed, published, installed, signed, or released.
+release smoke) were deferred at the user's request and are reported as unverified,
+not passed. A release executable and an NSIS installer were rebuilt under the
+Underlay identity; neither was installed or smoke-tested. The source is published;
+no binary or installer has been released.
 
 ## Verdict
 
@@ -136,9 +137,9 @@ The implementation keeps the single Excalidraw engine and storage.
   Lively's source was not copied or linked. WorkerW behavior was learned from
   observable Windows behavior and public documentation.
 - Full evidence is in `docs/DEPENDENCY_AUDIT.md`.
-- **No project license has been declared.** This is a private build. Excalidraw's
-  bundled fonts need per-font license notices before any public redistribution.
-  The installer is **not code-signed** and must not be publicly distributed as-is.
+- **Project license:** MIT (see `LICENSE`). Excalidraw's bundled fonts need
+  per-font license notices before distributing built binaries. The installer is
+  **not code-signed** and must not be distributed as-is.
 - The NSIS install mode is `currentUser`; the installer was built but **not run**.
 
 ## Verified behavior
@@ -194,13 +195,11 @@ npm run dev                         # separate shell
 cargo build --manifest-path src-tauri/Cargo.toml
 npm run desktop:e2e
 
-# Release executable (production identity), rebuilt in this session:
-CARGO_TARGET_DIR=D:/Projects/vanvas/build/tauri-target CARGO_BUILD_JOBS=2 \
-  npx tauri build --no-bundle
+# Release executable (production identity), rebuilt for this checkpoint:
+CARGO_BUILD_JOBS=2 npx tauri build --no-bundle
 
 # Underlay NSIS installer (build only; not installed):
-CARGO_TARGET_DIR=D:/Projects/vanvas/build/tauri-target CARGO_BUILD_JOBS=2 \
-  npx tauri build --bundles nsis
+CARGO_BUILD_JOBS=2 npx tauri build --bundles nsis
 
 # Packaged smoke was run on the earlier build, not on the renamed executable:
 npm run desktop:smoke
@@ -212,22 +211,23 @@ set UNDERLAY_TEST_EXPLORER_RESTART=1 && npm run desktop:surface
 ```
 
 `source scripts/env.sh` redirects TEMP/TMP, npm cache, CARGO_HOME,
-CARGO_TARGET_DIR, the WebView2 profile, and development data to `D:`.
+CARGO_TARGET_DIR, the WebView2 profile, and development data into gitignored
+folders inside the repository.
 
 ## Launch and stop
 
 - **Release executable (rebuilt from final source, not smoke-tested):**
-  `D:\Projects\vanvas\build\tauri-target\release\underlay.exe`.
+  `build/tauri-target/release/underlay.exe`.
   Double-click it, or start it from a terminal. A normal launch presents the
   window unless Settings → “When Underlay starts” is set to Tray or Canvas.
   Packaged builds use `UNDERLAY_DATA_DIR` when set (legacy `VANVAS_DATA_DIR` is
   accepted), otherwise `D:\Underlay` (or an existing `D:\Vanvas` in place),
   otherwise `%LOCALAPPDATA%\Underlay` (or an existing `%LOCALAPPDATA%\Vanvas`).
 - **Installer (Underlay identity, built locally on 2026-10-27, not installed):**
-  `D:\Projects\vanvas\build\tauri-target\release\bundle\nsis\Underlay_0.1.0_x64-setup.exe`.
+  `build/tauri-target/release/bundle/nsis/Underlay_0.1.0_x64-setup.exe`.
   Unsigned and not smoke-tested; it embeds the renamed desktop-canvas build.
 - **Installer (pre-rename, built on 2026-10-26, not installed):**
-  `D:\Projects\vanvas\build\tauri-target\release\bundle\nsis\Vanvas_0.1.0_x64-setup.exe`.
+  `build/tauri-target/release/bundle/nsis/Vanvas_0.1.0_x64-setup.exe`.
   It uses the old product identity, predates the desktop canvas, and must not be
   distributed as a current build.
 - **Stop:** tray icon → Quit, or the app menu's quit action. Closing the window
@@ -237,18 +237,17 @@ CARGO_TARGET_DIR, the WebView2 profile, and development data to `D:`.
   is off unless enabled in Settings. `--safe-mode` starts with the canvas
   disabled.
 - The earlier release smoke test used an isolated data root under
-  `D:\Projects\vanvas\userdata\release-smoke`; the normal `D:\Underlay` folder was
-  not populated by testing. The desktop-canvas lifecycle tests used
-  `...\userdata\desktop-surface-e2e` and the phase1 test root.
+  `userdata/release-smoke`; the normal `D:\Underlay` folder was not populated by
+  testing. The desktop-canvas lifecycle tests used `userdata/desktop-surface-e2e`
+  and the phase1 test root.
 
 ## Data location and safety
 
 - Packaged: `UNDERLAY_DATA_DIR` (or legacy `VANVAS_DATA_DIR`) → `D:\Underlay`
   (reusing an existing `D:\Vanvas` in place) → `%LOCALAPPDATA%\Underlay` (or an
   existing `%LOCALAPPDATA%\Vanvas`).
-- Development: `D:\Projects\vanvas\userdata`; desktop E2E uses
-  `D:\Projects\vanvas\userdata\desktop-e2e`; release smoke uses
-  `...\userdata\release-smoke`.
+- Development: `<repo>/userdata`; desktop E2E uses
+  `<repo>/userdata/desktop-e2e`; release smoke uses `<repo>/userdata/release-smoke`.
 - Layout: `boards/`, `backups/`, `trash/`, `logs/`, `exports/`, `settings.json`,
   and `webview2/`.
 - Boards are plain versioned JSON (`schemaVersion: 1`), written atomically with a
@@ -268,22 +267,16 @@ neither was installed. The executable and installer were rebuilt without warning
 their smoke tests were deferred. The pre-rename installer must not be distributed
 as a desktop-canvas build. Screenshots: `artifacts/e2e/`, `artifacts/desktop/`,
 `artifacts/desktop-release/`, `artifacts/phase1/`. Logs: `logs/`,
-`artifacts/phase1/build-release*.log`. All are on `D:` (and excluded from git).
+`artifacts/phase1/build-release*.log`. All are excluded from git.
 
-## Disk before and after
+## Build environment
 
-- QA baseline before implementation: **C: ~5.0 GiB free, D: ~54 GiB free**.
-- During the original release build, C: temporarily fell to ~1.6 GiB free while
-  the rest of the system was busy; it returned without project cleanup.
-- Final checkpoint after the desktop-canvas builds (2026-10-27):
-  **C: 8.7 GiB free / 156 GiB used; D: 43 GiB free / 195 GiB used; 8.5 GiB RAM
-  free.** The release compilation itself peaked with low free commit; the
-  original builds were run with `CARGO_BUILD_JOBS=1` and the final rebuild with
-  `CARGO_BUILD_JOBS=2`.
-- All project dependencies, temp files, caches, logs, profiles, board data, and
-  build outputs were kept on `D:`. The Tauri CLI placed a ~7.9 MB NSIS packaging
-  cache at `C:\Users\aadit\AppData\Local\tauri\NSIS`; it is the only project C:
-  footprint beyond transient system build activity.
+- Development and verification used Windows 11 build 26300 with Node.js and Rust
+  installed as build prerequisites.
+- `scripts/env.sh` keeps project dependencies, caches, profiles, board data, and
+  build output inside gitignored folders in the repository.
+- The Tauri CLI caches its NSIS packaging tools under
+  `%LOCALAPPDATA%\tauri\NSIS`; this is build-time-only.
 - No existing user files or caches were deleted to make space. Only scratch files
   and test profiles created by this project were removed.
 
@@ -303,7 +296,8 @@ deliberate limits, not claims of success:
 3. The installer has not been installed, upgraded, or uninstalled on a clean
    machine/VM, and WebView2 absence has not been tested.
 4. No clean Windows profile test, no code signing, no auto-update, and no public
-   distribution. Nothing may be published without explicit authorization.
+   distribution. The source is published; binary releases require explicit
+   authorization.
 5. The packaged CSP is still Tauri's default (`csp: null`). There is no remote
    content or shell API, but CSP hardening remains open.
 6. The desktop canvas covers the primary monitor only. Desktop icons remain
@@ -325,8 +319,8 @@ deliberate limits, not claims of success:
     are engine-provided and were not individually automated.
 12. Large-board performance, tablet input, and a full accessibility audit were not
     measured.
-13. Project license choice and per-font notices are still pending; the build is
-    private.
+13. Per-font notices are still pending before binary distribution; the project
+    source is MIT-licensed.
 
 ## Single best next step
 
@@ -339,8 +333,7 @@ present/absent, autostart, uninstall, and data retention.
 
 ## Assumptions and deviations
 
-- The requested root `D:\Projects\DesktopCanvas` is a junction to the implementation
-  directory `D:\Projects\vanvas`; all commands use the real directory.
+- The repository root is the project root; all commands run from it.
 - A dedicated highlighter was implemented on top of freedraw because the pinned
   engine has no highlighter tool; no engine fork was made.
 - The desktop canvas reparents the existing WebView2 window under `WorkerW`; no
@@ -348,17 +341,17 @@ present/absent, autostart, uninstall, and data retention.
   WorkerW exists, attach sends `0x052C` once with a one-second timeout. That is
   the only undocumented shell interaction; it was studied from observable
   behavior, not copied from GPL code.
-- Desktop interaction was paused at the user's request during a study session.
+- Desktop interaction was paused at the user's request.
   Completed live checks are recorded as verified; Explorer restart, monitor/DPI,
   sleep/lock, IME/touch, the `desktop:surface` suite, and final release smoke are
   recorded as unverified. Test scripts for the deferred checks are committed.
 - The dark bluish-black theme is now the default; the light theme remains
   selectable. This was an explicit brief requirement, not an accidental restyle.
-- The production-identity release executable was rebuilt in this session. The
-  existing NSIS installer was built before the desktop-canvas changes and is not
-  representative of this build.
+- The Underlay release executable and NSIS installer were rebuilt after the
+  rename. The pre-rename Vanvas installer was built before the desktop-canvas
+  changes and is not representative of this build.
 - No persistent registry, startup, or shell setting change remains. Desktop icon
   visibility was toggled through the shell's own menu during an earlier test and
   restored (83 icons visible at the end). No Explorer restart was performed.
-- No remote push, package publication, installer installation, signing, or public
-  release was performed.
+- No package publication, installer installation, signing, or binary release was
+  performed. The source is published at `github.com/spaxe-dev/underlay`.
