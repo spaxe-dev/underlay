@@ -10,14 +10,14 @@ import type { DesktopSurfaceStatus, ThemeMode, WindowStatus } from "../types";
 import { isTauriRuntime } from "../store/tauriBoardStore";
 
 export const DESKTOP_EVENT = {
-  mode: "vanvas://mode",
-  error: "vanvas://error",
-  openSettings: "vanvas://open-settings",
-  quitRequested: "vanvas://quit-requested",
-  secondInstance: "vanvas://second-instance",
-  clickThrough: "vanvas://click-through",
-  surface: "vanvas://surface",
-  wheel: "vanvas://desktop-wheel",
+  mode: "underlay://mode",
+  error: "underlay://error",
+  openSettings: "underlay://open-settings",
+  quitRequested: "underlay://quit-requested",
+  secondInstance: "underlay://second-instance",
+  clickThrough: "underlay://click-through",
+  surface: "underlay://surface",
+  wheel: "underlay://desktop-wheel",
 } as const;
 
 export interface DesktopWheel {

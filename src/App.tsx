@@ -248,7 +248,7 @@ export default function App() {
       setSaveState({ kind: "idle" });
       saveStateRef.current = { kind: "idle" };
       stickyCascadeRef.current = 0;
-      document.title = `${board.name} — Vanvas`;
+      document.title = `${board.name} — Underlay`;
       if (currentSettings.lastBoardId !== board.id) {
         persistSettings({ ...currentSettings, lastBoardId: board.id });
       }
@@ -325,7 +325,7 @@ export default function App() {
       push(
         `Your latest changes could not be saved: ${errorMessage(
           error,
-        )}. Vanvas stayed open so nothing is lost.`,
+        )}. Underlay stayed open so nothing is lost.`,
         "error",
         { duration: 12000 },
       );
@@ -341,7 +341,7 @@ export default function App() {
       if (!ok) return;
       await quitApp();
     } catch (error) {
-      reportError("Could not quit Vanvas", error);
+      reportError("Could not quit Underlay", error);
     } finally {
       closingRef.current = false;
     }
@@ -411,7 +411,7 @@ export default function App() {
             )}`,
           );
           push(
-            "None of the existing boards could be opened, so Vanvas started a fresh board. The old files have not been deleted.",
+            "None of the existing boards could be opened, so Underlay started a fresh board. The old files have not been deleted.",
             "error",
             { duration: 12000 },
           );
@@ -625,7 +625,7 @@ export default function App() {
         setActiveBoard((current) =>
           current && current.id === boardId ? renamed : current,
         );
-        document.title = `${renamed.name} — Vanvas`;
+        document.title = `${renamed.name} — Underlay`;
       }
       setBoards((current) =>
         sortBoards(
@@ -850,7 +850,7 @@ export default function App() {
         setAutostart(await readAutostart());
         push(
           enabled
-            ? "Vanvas will launch at login, quietly in the tray."
+            ? "Underlay will launch at login, quietly in the tray."
             : "Launch at login turned off.",
           "success",
           { duration: 3500 },
@@ -912,7 +912,7 @@ export default function App() {
       setSurfaceStatus(status);
       setWindowStatus(await getWindowStatus());
       push(
-        "Desktop canvas is on. Edit notes directly on the desktop; right-click the background for Vanvas.",
+        "Desktop canvas is on. Edit notes directly on the desktop; right-click the background for Underlay.",
         "success",
         { duration: 6500 },
       );
@@ -935,7 +935,7 @@ export default function App() {
       const status = await detachDesktopSurface();
       setSurfaceStatus(status);
       setWindowStatus(await getWindowStatus());
-      push("Back to the normal Vanvas window.", "info", { duration: 2600 });
+      push("Back to the normal Underlay window.", "info", { duration: 2600 });
     } catch (error) {
       reportError("Could not leave the desktop canvas", error);
     } finally {
@@ -1193,7 +1193,7 @@ export default function App() {
         }
       } catch (error) {
         push(
-          `Could not close Vanvas safely: ${errorMessage(error)}`,
+          `Could not close Underlay safely: ${errorMessage(error)}`,
           "error",
           { duration: 10000 },
         );
@@ -1245,7 +1245,7 @@ export default function App() {
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    window.__vanvas = {
+    window.__underlay = {
       getScene: () =>
         (excalidrawRef.current?.getSceneElements() ?? []) as unknown as Array<
           Record<string, unknown>
@@ -1261,7 +1261,7 @@ export default function App() {
       storeKind: store.kind,
     };
     return () => {
-      delete window.__vanvas;
+      delete window.__underlay;
     };
   }, [addSticky, openBoardLibrary, saveQueue, store.kind]);
 
@@ -1306,7 +1306,7 @@ export default function App() {
         />
       )}
 
-      <main className="canvas-shell" aria-label="Vanvas board">
+      <main className="canvas-shell" aria-label="Underlay board">
         {activeBoard && (
           <Excalidraw
             key={`${activeBoard.id}:${session}`}
@@ -1360,7 +1360,7 @@ export default function App() {
                 icon={<Icon name="settings" size={16} />}
                 onSelect={openSettings}
               >
-                Vanvas settings…
+                Underlay settings…
               </MainMenu.Item>
               <MainMenu.Separator />
               <MainMenu.Group title="Board file">
@@ -1372,10 +1372,10 @@ export default function App() {
                 </MainMenu.Item>
                 <MainMenu.Item
                   icon={<Icon name="download" size={16} />}
-                  onSelect={() => void performExport("vanvas")}
+                  onSelect={() => void performExport("underlay")}
                   disabled={exporting}
                 >
-                  Export Vanvas board…
+                  Export Underlay board…
                 </MainMenu.Item>
                 <MainMenu.Item
                   icon={<Icon name="export" size={16} />}
@@ -1430,7 +1430,7 @@ export default function App() {
                     icon={<Icon name="quit" size={16} />}
                     onSelect={() => void requestQuit()}
                   >
-                    Quit Vanvas
+                    Quit Underlay
                   </MainMenu.Item>
                 </>
               )}
@@ -1470,7 +1470,7 @@ export default function App() {
                 </WelcomeScreen.Center.Menu>
                 <p className="welcome-hint">
                   {desktopAvailable
-                    ? "Right-click for Vanvas · Ctrl+Alt+W desktop canvas · Ctrl+Alt+B hides the canvas"
+                    ? "Right-click for Underlay · Ctrl+Alt+W desktop canvas · Ctrl+Alt+B hides the canvas"
                     : "Scroll to pan · Ctrl+Scroll to zoom"}
                 </p>
               </WelcomeScreen.Center>
@@ -1505,7 +1505,7 @@ export default function App() {
         <div
           className="canvas-menu"
           role="menu"
-          aria-label="Vanvas canvas menu"
+          aria-label="Underlay canvas menu"
           style={{ left: canvasMenu.x, top: canvasMenu.y }}
         >
           <button
@@ -1573,7 +1573,7 @@ export default function App() {
             }}
           >
             <Icon name="settings" size={16} />
-            Vanvas settings…
+            Underlay settings…
           </button>
           <div className="canvas-menu__separator" role="separator" />
           <button
@@ -1697,7 +1697,7 @@ export default function App() {
         description={
           deleteTarget
             ? desktopAvailable
-              ? `“${deleteTarget.name}” will be moved to the trash folder in your Vanvas data directory. It is not permanently erased.`
+              ? `“${deleteTarget.name}” will be moved to the trash folder in your Underlay data directory. It is not permanently erased.`
               : `“${deleteTarget.name}” will be removed from this browser's local storage.`
             : ""
         }

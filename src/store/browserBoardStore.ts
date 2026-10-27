@@ -11,8 +11,23 @@ import type {
 import type { BoardStore } from "./BoardStore";
 import { safeFilename } from "../lib/settings";
 
-const BOARDS_KEY = "vanvas.boards.v1";
-const SETTINGS_KEY = "vanvas.settings.v1";
+const BOARDS_KEY = "underlay.boards.v1";
+const SETTINGS_KEY = "underlay.settings.v1";
+const LEGACY_BOARDS_KEY = "vanvas.boards.v1";
+const LEGACY_SETTINGS_KEY = "vanvas.settings.v1";
+
+function readStored(key: string, legacyKey: string): string | null {
+  const current = localStorage.getItem(key);
+  if (current !== null) return current;
+  const legacy = localStorage.getItem(legacyKey);
+  if (legacy === null) return null;
+  try {
+    localStorage.setItem(key, legacy);
+  } catch {
+    // Storage may be full; the legacy copy still loads.
+  }
+  return legacy;
+}
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -30,7 +45,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function readBoards(): BoardFile[] {
-  const raw = localStorage.getItem(BOARDS_KEY);
+  const raw = readStored(BOARDS_KEY, LEGACY_BOARDS_KEY);
   if (!raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -108,13 +123,13 @@ function pickFile(accept: string): Promise<File | null> {
 
 function importedBoard(value: unknown, fallbackName: string): BoardFile {
   if (!isRecord(value)) {
-    throw new Error("That file is not a Vanvas or Excalidraw board.");
+    throw new Error("That file is not an Underlay or Excalidraw board.");
   }
   const stamp = nowIso();
   if (typeof value.schemaVersion === "number" && isRecord(value.scene)) {
     const scene = value.scene;
     if (!Array.isArray(scene.elements)) {
-      throw new Error("This Vanvas board has no valid scene.");
+      throw new Error("This Underlay board has no valid scene.");
     }
     return {
       schemaVersion: Number(value.schemaVersion),
@@ -143,14 +158,16 @@ function importedBoard(value: unknown, fallbackName: string): BoardFile {
       },
     };
   }
-  throw new Error("Unrecognized file. Choose a .vanvas or .excalidraw board.");
+  throw new Error(
+    "Unrecognized file. Choose an .underlay, legacy .vanvas, or .excalidraw board.",
+  );
 }
 
 export class BrowserBoardStore implements BoardStore {
   readonly kind = "browser" as const;
 
   async readSettings(): Promise<unknown> {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = readStored(SETTINGS_KEY, LEGACY_SETTINGS_KEY);
     if (!raw) return {};
     try {
       return JSON.parse(raw) as unknown;
@@ -241,7 +258,9 @@ export class BrowserBoardStore implements BoardStore {
   }
 
   async importBoard(): Promise<BoardFile | null> {
-    const file = await pickFile(".vanvas,.json,.excalidraw,application/json");
+    const file = await pickFile(
+      ".underlay,.vanvas,.json,.excalidraw,application/json",
+    );
     if (!file) return null;
     const text = await file.text();
     let parsed: unknown;
@@ -265,14 +284,14 @@ export class BrowserBoardStore implements BoardStore {
   ): Promise<string | null> {
     const board = (await this.loadBoard(id)).board;
     const filename = `${safeFilename(suggestedName)}.${
-      format === "excalidraw" ? "excalidraw" : "vanvas"
+      format === "excalidraw" ? "excalidraw" : "underlay"
     }`;
     const value =
       format === "excalidraw"
         ? {
             type: "excalidraw",
             version: 2,
-            source: "vanvas",
+            source: "underlay",
             elements: board.scene.elements,
             appState: board.scene.appState,
             files: board.scene.files,
@@ -307,7 +326,7 @@ export class BrowserBoardStore implements BoardStore {
   async getAppInfo(): Promise<AppInfo> {
     return {
       version: "0.1.0 (web preview)",
-      identifier: "com.vanvas.desktop",
+      identifier: "com.underlay.desktop",
       dataRoot: "Browser local storage",
       logPath: "Browser console",
     };
@@ -319,6 +338,6 @@ export class BrowserBoardStore implements BoardStore {
 
   async log(level: "info" | "warn" | "error", message: string): Promise<void> {
     const method = level === "error" ? "error" : level === "warn" ? "warn" : "log";
-    console[method](`[vanvas] ${message}`);
+    console[method](`[underlay] ${message}`);
   }
 }

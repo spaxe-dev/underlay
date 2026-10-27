@@ -2,7 +2,7 @@
 
 interface Window {
   EXCALIDRAW_ASSET_PATH?: string;
-  __vanvas?: {
+  __underlay?: {
     getScene: () => Array<Record<string, unknown>>;
     getBoard: () => unknown;
     getAppState: () => Record<string, unknown> | undefined;

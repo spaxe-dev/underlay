@@ -101,7 +101,7 @@ export interface DesktopSurfaceStatus {
   disabled: boolean;
 }
 
-export type ExportFormat = "vanvas" | "excalidraw";
+export type ExportFormat = "underlay" | "excalidraw";
 
 export type SaveUiState =
   | { kind: "idle" }

@@ -97,9 +97,12 @@ export class TauriBoardStore implements BoardStore {
     const picked = await open({
       multiple: false,
       directory: false,
-      title: "Import a board into Vanvas",
+      title: "Import a board into Underlay",
       filters: [
-        { name: "Vanvas or Excalidraw board", extensions: ["vanvas", "json", "excalidraw"] },
+        {
+          name: "Underlay or Excalidraw board",
+          extensions: ["underlay", "vanvas", "json", "excalidraw"],
+        },
       ],
     });
     if (!picked) return null;
@@ -113,14 +116,14 @@ export class TauriBoardStore implements BoardStore {
     format: ExportFormat,
     suggestedName: string,
   ): Promise<string | null> {
-    const extension = format === "excalidraw" ? "excalidraw" : "vanvas";
+    const extension = format === "excalidraw" ? "excalidraw" : "underlay";
     const filename = `${safeFilename(suggestedName)}.${extension}`;
     const destination = await save({
-      title: format === "excalidraw" ? "Export Excalidraw scene" : "Export Vanvas board",
+      title: format === "excalidraw" ? "Export Excalidraw scene" : "Export Underlay board",
       defaultPath: await this.exportPath(filename),
       filters: [
         {
-          name: format === "excalidraw" ? "Excalidraw scene" : "Vanvas board",
+          name: format === "excalidraw" ? "Excalidraw scene" : "Underlay board",
           extensions: [extension],
         },
       ],

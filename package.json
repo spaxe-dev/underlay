@@ -1,8 +1,8 @@
 {
-  "name": "vanvas",
+  "name": "underlay",
   "private": true,
   "version": "0.1.0",
-  "description": "Vanvas — a persistent spatial thinking space for Windows.",
+  "description": "Underlay — a persistent spatial thinking space for Windows.",
   "type": "module",
   "scripts": {
     "dev": "vite",

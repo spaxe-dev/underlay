@@ -11,7 +11,7 @@ export function BootScreen({ error, onRetry }: BootScreenProps) {
     <div className="boot-screen">
       <div className="boot-screen__panel">
         <Logo size={44} />
-        <h1 className="boot-screen__title">Vanvas</h1>
+        <h1 className="boot-screen__title">Underlay</h1>
         {error ? (
           <>
             <p className="boot-screen__message" role="alert">
@@ -22,7 +22,7 @@ export function BootScreen({ error, onRetry }: BootScreenProps) {
               Try again
             </button>
             <p className="boot-screen__hint">
-              Your board files have not been deleted. Check the Vanvas data
+              Your board files have not been deleted. Check the Underlay data
               folder and the log for details.
             </p>
           </>

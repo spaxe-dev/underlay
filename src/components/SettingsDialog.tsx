@@ -61,7 +61,7 @@ const STARTUP_SURFACE_OPTIONS: Array<{
   {
     value: "window",
     label: "Window",
-    title: "Show the normal editor window when Vanvas starts.",
+    title: "Show the normal editor window when Underlay starts.",
   },
   {
     value: "tray",
@@ -118,7 +118,7 @@ export function SettingsDialog({
       footer={
         <div className="dialog-actions dialog-actions--spread">
           <span className="settings-version">
-            Vanvas {appInfo?.version ?? "…"}
+            Underlay {appInfo?.version ?? "…"}
           </span>
           <button type="button" className="btn btn--primary" onClick={onClose}>
             Done
@@ -275,11 +275,11 @@ export function SettingsDialog({
             <button
               type="button"
               className="btn btn--ghost"
-              onClick={() => onExport("vanvas")}
+              onClick={() => onExport("underlay")}
               disabled={exporting}
             >
               <Icon name="download" size={15} />
-              Export Vanvas…
+              Export Underlay…
             </button>
             <button
               type="button"
@@ -301,7 +301,7 @@ export function SettingsDialog({
             </button>
           </div>
           <span className="field__hint">
-            Vanvas boards stay fully editable with every Vanvas feature. The
+            Underlay boards stay fully editable with every Underlay feature. The
             Excalidraw export is portable to other whiteboard tools.
           </span>
         </div>
@@ -315,7 +315,7 @@ export function SettingsDialog({
 
           <ToggleRow
             label="Launch at login"
-            description="Start Vanvas quietly in the tray when you sign in to Windows."
+            description="Start Underlay quietly in the tray when you sign in to Windows."
             checked={autostart === true}
             onChange={onAutostartChange}
             disabled={autostart === null || autostartBusy}
@@ -329,13 +329,13 @@ export function SettingsDialog({
           />
           <ToggleRow
             label="Close to tray"
-            description="Closing the window keeps Vanvas running in the tray. Ctrl+Alt+B shows it again."
+            description="Closing the window keeps Underlay running in the tray. Ctrl+Alt+B shows it again."
             checked={settings.closeToTray}
             onChange={(checked) => onUpdateSettings({ closeToTray: checked })}
           />
 
           <div className="field">
-            <span className="field__label">When Vanvas starts</span>
+            <span className="field__label">When Underlay starts</span>
             <div className="segmented" role="group" aria-label="Startup surface">
               {STARTUP_SURFACE_OPTIONS.map((option) => (
                 <button
@@ -376,7 +376,7 @@ export function SettingsDialog({
               </p>
               {surfaceStatus?.disabled && (
                 <p className="field__error">
-                  Safe mode is active. Restart Vanvas without --safe-mode to use
+                  Safe mode is active. Restart Underlay without --safe-mode to use
                   the desktop canvas.
                 </p>
               )}
@@ -524,7 +524,7 @@ export function SettingsDialog({
             </div>
           )}
           <span className="field__hint">
-            Saves are written atomically. Vanvas keeps a previous copy, periodic
+            Saves are written atomically. Underlay keeps a previous copy, periodic
             snapshots, and interrupted-save recovery. Deleted boards go to the
             trash folder instead of being erased.
           </span>
@@ -570,7 +570,7 @@ export function SettingsDialog({
           About
         </h3>
         <p className="settings-about">
-          Vanvas is a local-first desktop thinking space. No account, no network
+          Underlay is a local-first desktop thinking space. No account, no network
           requests, no telemetry. Everything you make stays on this computer.
         </p>
         {appInfo && (

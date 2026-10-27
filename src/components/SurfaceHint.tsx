@@ -48,7 +48,7 @@ export function SurfaceHint({
       />
       <span className="desktop-hint__label">Desktop canvas</span>
       <span className="desktop-hint__keys">
-        Right-click for Vanvas · Alt+right-click for Windows
+        Right-click for Underlay · Alt+right-click for Windows
       </span>
       <div className="desktop-hint__actions">
         <button type="button" className="desktop-hint__button" onClick={onOpenBoards}>
