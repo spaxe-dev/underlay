@@ -1,6 +1,6 @@
 # Dependency and license audit
 
-Last updated: 2026-10-26
+Last updated: 2026-10-27
 Scope: direct dependencies of the Vanvas application at version 0.1.0.
 
 This audit records what is actually installed. Versions come from
@@ -57,13 +57,15 @@ crate sources in `cache/cargo/registry/src`.
 | `tauri-build` | 2.7.4 | Apache-2.0 OR MIT | Build-time Tauri code generation. |
 | `tauri-plugin-autostart` | 2.7.0 | Apache-2.0 OR MIT | Per-user launch-at-login integration. |
 | `tauri-plugin-dialog` | 2.8.3 | Apache-2.0 OR MIT | Native file dialogs and startup error dialog. |
-| `tauri-plugin-global-shortcut` | 2.4.1 | Apache-2.0 OR MIT | Global Ctrl+Alt+B/D/X shortcuts. |
+| `tauri-plugin-global-shortcut` | 2.4.1 | Apache-2.0 OR MIT | Global Ctrl+Alt+B/D/W/X shortcuts. |
 | `tauri-plugin-single-instance` | 2.5.4 | Apache-2.0 OR MIT | Focus the existing window instead of starting a second copy. |
 | `serde` | 1.0.229 | MIT OR Apache-2.0 | Serialization for commands and typed data. |
 | `serde_json` | 1.0.154 | MIT OR Apache-2.0 | Board/settings JSON. |
 | `uuid` | 1.29.0 | Apache-2.0 OR MIT | Board IDs and temporary file names. |
 | `chrono` | 0.4.45 | MIT OR Apache-2.0 | ISO timestamps and snapshot names. |
 | `base64` | 0.22.1 | MIT OR Apache-2.0 | Decoding PNG export data sent from the webview. |
+| `windows` | 0.62.2 | MIT OR Apache-2.0 | Windows-only desktop canvas host: Shell COM (`IFolderView2`) icon geometry, Win32 handles, and COM initialization. |
+| `windows-sys` | 0.61.2 | MIT OR Apache-2.0 | Windows-only desktop canvas host: `WH_MOUSE_LL` hook, window messages, DPI, monitor, and window/parent APIs. |
 | `tempfile` | 3.27.0 | MIT OR Apache-2.0 | Development-only isolated roots for Rust tests. |
 
 All direct Rust dependencies are dual-licensed under Apache-2.0 and/or MIT; no
@@ -113,9 +115,12 @@ matches the brief's restriction on public release.
 - `package-lock.json` pins the npm tree; install with `npm ci`.
 - `src-tauri/Cargo.lock` pins the Rust tree; build with `--locked` for release
   verification if the lockfile is unchanged.
-- Exact toolchain observed in the build shell on 2026-10-26:
-  Node `v22.15.1`, npm `10.9.2`, rustc/cargo `1.98.1`, Tauri CLI `2.12.4`.
-  The machine also has a separate Node 24.18.0 installation used by other tools;
-  it was not used for these builds.
+- Exact toolchain observed in the build shell on 2026-10-27:
+  Node `v22.15.1`, rustc/cargo `1.98.1`, Tauri CLI `2.12.4`. The system also has
+  a Node 24.18.0 installation reported by other tools; the build shell used
+  22.15.1, matching the earlier build.
+- The desktop canvas adds `windows` 0.62.2 and `windows-sys` 0.61.2 as
+  Windows-only direct dependencies. Both are MIT OR Apache-2.0; no GPL code was
+  linked, copied, or vendored.
 - No vulnerability scanner (`npm audit`, `cargo audit`) was run as part of this
   build. That is a documented gap, not a claim of a clean scan.

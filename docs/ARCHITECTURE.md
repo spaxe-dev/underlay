@@ -61,9 +61,9 @@ wallpaper-layer item):
   Evergreen WebView2 runtime and Windows-focused behavior.
 - **Lively Wallpaper.** A GPL-3.0 animated-wallpaper host. It was rejected: the
   license is incompatible with an MIT/Apache-oriented foundation for this project,
-  and wallpaper-level embedding would require Explorer/WorkerW manipulation and
-  would interfere with desktop icons. Vanvas uses an always-on-bottom maximized
-  window inside the work area instead.
+  and its implementation was not copied. Vanvas built its own WorkerW host from
+  documented/observable behavior in Phase 0 and Phase 1; the always-on-bottom
+  window remains the fallback on unsupported builds.
 - **"ExcaliSol".** The brief named this as a candidate. A web search on 2026-10-26
   found no credible public repository or documentation under that name; nothing
   could be verified, so it was not used.
@@ -128,6 +128,9 @@ marks persist, edit, export, and undo like any other element.
   shortcut registration, single-instance handling, data-root setup, app info.
 - `src-tauri/src/store.rs` — file format, atomic saves, backups, snapshots, trash,
   import/export, settings, logging, and unit tests.
+- `src-tauri/src/desktop_surface.rs` — desktop canvas host: WorkerW placement,
+  scoped mouse hook, icon geometry and hit testing, WebView2 focus proxy, wheel
+  bridge, attach/detach, startup wait, safe mode, and window-loss recovery.
 - `src-tauri/src/window.rs` — normal/desktop mode transitions, always-on-bottom,
   click-through, hide/show/toggle, status reporting, hotkey failure state.
 
@@ -242,11 +245,16 @@ the migration and rollback path.
 
 - **Normal mode:** decorated, resizable window (1280x820, minimum 900x600), normal
   taskbar presence, no global input interception.
-- **Desktop mode:** undecorated, maximized within the current monitor's work
-  area, always-on-bottom, taskbar remains usable. The webview is placed behind
-  normal windows. The previous bounds/maximized state are saved and restored on
-  exit.
-- **Click-through:** available only in desktop mode. Uses
+- **Desktop canvas:** the existing window is reparented under the desktop
+  `WorkerW`, above the wallpaper and below icons. Canvas clicks and typing edit
+  the board directly; icons, taskbar, and apps remain usable. `Ctrl+Alt+X` pauses
+  canvas input, `Ctrl+Alt+B` returns to the window, and `Ctrl+Alt+W` toggles the
+  canvas. This is the primary desktop presentation on supported builds.
+- **Legacy desktop mode:** undecorated, maximized within the current monitor's
+  work area, always-on-bottom, taskbar remains usable. The webview is placed
+  behind normal windows. The previous bounds/maximized state are saved and
+  restored on exit. Retained as a fallback.
+- **Click-through:** available only in legacy desktop mode. Uses
   `set_ignore_cursor_events(true)`, which sets `WS_EX_TRANSPARENT | WS_EX_LAYERED`
   on the window. It is disabled automatically when leaving desktop mode or hiding
   the window. This lets the user interact with icons/windows beneath the canvas.
@@ -257,60 +265,75 @@ the migration and rollback path.
 
 | Control | Action |
 | --- | --- |
-| `Ctrl+Alt+B` | Show/hide the canvas (works globally) |
-| `Ctrl+Alt+D` | Toggle desktop mode |
-| `Ctrl+Alt+X` | Toggle click-through in desktop mode |
+| `Ctrl+Alt+B` | Show/hide the canvas, or return from the desktop canvas |
+| `Ctrl+Alt+W` | Toggle the desktop canvas behind icons |
+| `Ctrl+Alt+X` | Pause/resume canvas input, or toggle legacy click-through |
+| `Ctrl+Alt+D` | Toggle legacy desktop mode |
 | `Ctrl+S` | Flush a save and confirm |
 | `Ctrl+,` | Open settings |
-| Tray menu | Show/hide, desktop mode, click-through, settings, quit |
-| Settings | Launch at login (off by default), close-to-tray |
+| Tray menu | Show/hide, desktop canvas, legacy desktop mode, click-through, settings, quit |
+| Settings | Startup surface (window/tray/canvas), launch at login (off by default), close-to-tray |
 
 Launch at login is implemented with the Tauri autostart plugin and is only
 enabled by an explicit toggle. The autostart entry passes `--autostart`, which
-starts the process quietly in the tray. Nothing is written to startup
+starts the process quietly in the tray, or attaches the desktop canvas directly
+when the startup surface setting is Canvas. Nothing is written to startup
 configuration at install or first launch.
 
-### Desktop canvas program (Phase 1, not shipped)
+### Desktop canvas (Phase 1, implemented)
 
-The follow-on program replaces the always-on-bottom window with a surface
-between the wallpaper and desktop icons. Phase 0 is verified; production
-integration has not landed.
+The app can reparent its existing Tauri window, including the WebView2 child,
+under the desktop `WorkerW` so the same canvas renders between the wallpaper and
+the desktop icons. There is no second engine, webview, renderer, or board store.
+Phase 0's isolated POC is documented in `docs/DESKTOP_SURFACE_POC.md`; Phase 1 is
+implemented in `src-tauri/src/desktop_surface.rs`.
 
-Verified Phase 0 technique on Windows build 26300:
+Verified hierarchy on Windows build 26300:
 
 - `Progman` has `WS_EX_NOREDIRECTIONBITMAP`; `SHELLDLL_DefView` is a layered
-  direct child; a WorkerW sibling sits below DefView. The classic GDI/child and
-  `UpdateLayeredWindow` paths composite nothing on this build.
-- A plain `WS_CHILD` of WorkerW placed at `HWND_TOP`, rendered by a DXGI
-  flip-model swap chain and Direct2D, composites exactly at the wallpaper layer
-  below icons and above the wallpaper.
-- A scoped `WH_MOUSE_LL` hook routes canvas input while passing icon regions to
-  Explorer; icon rectangles come from read-only cross-process
-  `LVM_GETITEMRECT`. Alt+right-click is left to Explorer so the real shell menu
-  appears.
-- Keyboard uses an attached-thread focus proxy in the POC; the production design
-  must move focus to the existing WebView2 instead.
-- Full report, evidence, and limits: `docs/DESKTOP_SURFACE_POC.md`.
+  direct child; a `WorkerW` sibling sits below DefView. Classic GDI child
+  painting and `UpdateLayeredWindow` do not composite on this raised desktop.
+- A plain `WS_CHILD` of WorkerW placed below DefView renders behind icons. The
+  production canvas is the real Tauri window reparented into that slot, not a
+  second surface.
+- `attach` saves and restores the original parent, style, rectangle, and zoom
+  state. The normal window remains hidden while attached; detach shows it again.
+- A scoped `WH_MOUSE_LL` hook exists only while the canvas is attached and
+  interactive. It passes non-canvas input to Windows, forwards canvas input to
+  the WebView2 host, and treats a drag that starts on an icon as a shell drag.
+  Icon rectangles come from read-only Shell COM (`IFolderView2`) on a worker
+  thread. Alt+right-click is passed to Explorer for the real shell menu.
+- WebView2 cannot receive posted wheel input while DefView is above it, so the
+  hook emits client coordinates and the page dispatches a synthetic wheel event
+  for pan/zoom. Keyboard input uses a hidden 1×1 focus proxy that owns the
+  foreground queue and forwards keys to the WebView2 host.
+- `startupSurface` selects normal window, tray, or desktop canvas on the next
+  launch. `--autostart` stays quiet; `--safe-mode` disables the surface.
+  Window destruction (including an Explorer restart) triggers a bounded rebuild
+  and reattach, with the normal window as the failure fallback.
+- When no WorkerW exists, attach sends the undocumented `0x052C` message once,
+  bounded by a one-second `SendMessageTimeoutW` and a short settle wait. It is
+  the only undocumented shell interaction and does not modify shell settings.
 
-Planned Phase 1 shape: a native `desktop_surface` module in the Tauri crate
-reparents the existing main window (with its WebView2 child) under WorkerW
-instead of creating a second engine or webview, then adds lifecycle/recovery and
-keeps the current normal-window and always-on-bottom modes as fallbacks. Until
-that passes its tests, the documented window modes above remain the shipped
-behavior.
+The legacy always-on-bottom window and click-through remain available as the
+fallback mode when the desktop canvas is unsupported, disabled, or detached.
+
+Remaining limits: one monitor at 100% DPI was exercised; mixed DPI, monitor
+changes, sleep/lock, real Explorer restart, IME, touch/pen, and final release
+smoke were not verified in this build.
 
 ### Deliberate limitations
 
-- In the shipped build, desktop mode is not a wallpaper-layer integration.
-  Desktop icons and windows beneath the canvas are covered while the canvas is
-  visible; click-through makes them clickable, but they remain visually behind
-  the canvas. The desktop canvas program above is the path to change this; it is
-  not yet part of the application.
-- Desktop mode maximizes on the monitor that currently contains the window; the
-  harness verified a single-monitor work area. Moving between monitors is
-  supported by the OS window model but was not independently exercised in tests.
-- The window is interactive, not `WS_EX_NOACTIVATE`; clicking the canvas will
-  focus it. This is intentional so drawing works while positioned on the desktop.
+- The desktop canvas covers the primary monitor only. Desktop icons remain
+  visible and interactive; apps and the taskbar stay above it. The legacy
+  always-on-bottom desktop mode still covers icons visually and is retained only
+  as a fallback.
+- The canvas reparents a single window to the primary display rectangle. Moving
+  between monitors, mixed DPI, sleep/lock, and real Explorer restart recovery
+  were not independently verified in the final build.
+- The canvas window is a child of WorkerW and cannot be foreground; keyboard
+  input depends on the focus proxy acquiring the foreground queue. If Windows
+  denies activation, the UI warns and the user can return to the normal window.
 - If WebView2 is missing, Windows may prompt to install it. The application does
   not install runtimes silently.
 - The tray menu itself was not automated; global hotkeys and settings were.
@@ -359,9 +382,12 @@ behavior.
   an isolated data root to confirm it serves packaged assets, includes the
   highlighter action, persists a board, and performs hide/show, desktop mode, and
   save operations. Final result: 11 checks passed.
-- **Static checks and unit tests:** TypeScript and ESLint are clean; 32 Vitest
-  and 12 Rust tests pass. See `docs/FINAL_REPORT.md` for commands, artifacts,
-  hashes, and disk figures.
+- **Static checks and unit tests:** TypeScript and ESLint are clean; 33 Vitest
+  and 12 Rust tests pass. The `desktop:surface` lifecycle suite (attach, detach,
+  window-loss recovery, safe mode, and an opt-in Explorer restart) is authored
+  but has not been run, and the current release executable has not been
+  smoke-tested. See `docs/FINAL_REPORT.md` for commands, artifacts, hashes, and
+  disk figures.
 
 ## 9. Disk and environment
 

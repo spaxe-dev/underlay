@@ -1,10 +1,10 @@
 # Vanvas build progress
 
-Last updated: 2026-10-26 (IST)
+Last updated: 2026-10-27 (IST)
 
 ## Desktop canvas program (current)
 
-The project is now in the requested follow-on program: make Vanvas editable
+The project is in the requested follow-on program: make Vanvas editable
 directly on the Windows desktop, behind the icons, without wallpaper/editor
 switching.
 
@@ -17,14 +17,33 @@ switching.
   shell menu, and clean teardown. GDI child painting and layered
   `UpdateLayeredWindow` were tried and do not composite on this "raised desktop"
   build. See `docs/DESKTOP_SURFACE_POC.md`.
-- **Phase 1 (Tauri integration): in progress.** Next: reparent the existing
-  Tauri window/WebView2 under WorkerW, preserve the single Excalidraw engine and
-  storage, add icon-aware input routing and focus/IME handling, then exercise
-  Explorer restart and display changes. No production behavior has been changed
-  yet; the existing verified desktop mode remains the fallback.
-
-Checkpoint: Phase 0 is recorded in a local commit containing the experiment and
-these documentation updates. No production source has changed.
+- **Phase 1 (Tauri integration): implemented in the real app.**
+  `src-tauri/src/desktop_surface.rs` reparents the existing Tauri window and its
+  WebView2 child under WorkerW, preserves the single Excalidraw engine and
+  storage, and adds scoped mouse routing, icon hit testing, a keyboard focus
+  proxy, a wheel bridge for pan/zoom, startup surface selection, safe mode, and
+  window-loss recovery. The normal window and legacy always-on-bottom mode remain
+  fallbacks.
+- **Verified by hand in this session:** no-flash `--autostart` canvas startup
+  (no visible editor window, foreground stays with Explorer), attach in ~1–2 s,
+  icons/taskbar/Start/search/Notepad coexistence, 83 icons visible and
+  selectable, canvas drag/typing, detach/reattach, simulated window-loss
+  recovery with board content restored, `--safe-mode` fallback, and clean quit
+  with no proxy/hook/app leftovers. Idle sample: 8.91% total CPU and 448.3 MB
+  working set in canvas mode over 20 s versus 7.26% in normal-window mode; not
+  surface-specific and not a release budget.
+- **Verification paused by request:** a real Explorer restart, monitor/DPI,
+  sleep/lock, IME/touch, final Alt+right-click recheck, the new
+  `desktop:surface` suite, and release smoke were not run because the user asked
+  to stop desktop interaction for a study session. They are listed honestly as
+  unverified in `docs/DESKTOP_SURFACE_POC.md` and `docs/FINAL_REPORT.md`.
+- **Suites after the changes:** typecheck and lint clean; 33 Vitest tests; 12
+  Rust tests; 47 browser E2E checks; 22 real desktop E2E checks. Production
+  frontend build and a production-identity release executable were rebuilt; the
+  packaged smoke test was deferred.
+- **Checkpoint:** code, tests, scripts, and documentation are being committed
+  locally in small commits. Nothing has been pushed, published, installed, or
+  signed.
 
 ## Prior build status snapshot
 
@@ -33,10 +52,11 @@ these documentation updates. No production source has changed.
   implemented and exercised end to end.
 - Final release executable and unsigned NSIS installer built on this machine.
   Neither was installed, published, pushed, or released.
-- Final verification: typecheck/lint clean, 32 Vitest tests, 12 Rust tests,
-  47 browser E2E checks, 22 desktop E2E checks, and 11 packaged-release checks —
-  all passing. The final desktop/release runs were unlocked, so global OS hotkey
-  dispatch was exercised, not skipped.
+- Final verification at that checkpoint: typecheck/lint clean, 32 Vitest tests,
+  12 Rust tests, 47 browser E2E checks, 22 desktop E2E checks, and 11
+  packaged-release checks — all passing. The current suite has 33 Vitest tests.
+  Those desktop/release runs were unlocked, so global OS hotkey dispatch was
+  exercised, not skipped.
 - One real highlighter gap was found late: Excalidraw 0.18.1 has no highlighter
   tool. A top-bar highlighter (freedraw with a 24 px, 35%-opacity yellow stroke)
   was added and verified.
@@ -83,7 +103,7 @@ these documentation updates. No production source has changed.
 
 - `npm run typecheck` — clean.
 - `npm run lint` — clean.
-- `npm test` — 32 tests across `saveQueue`, `settings`, and `scene`.
+- `npm test` — 33 tests across `saveQueue`, `settings`, and `scene`.
 - `npm run test:rust` — 12 store tests with real temporary folders.
 - `npm run build` — production bundle built and embedded by the release build.
 - Browser E2E — 47 checks: drawing, sticky text, rectangle/arrow/line/pen,

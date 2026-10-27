@@ -18,9 +18,11 @@ Version: 0.1.0. This is a private build; it has not been published or released.
 - Multiple boards with rename, duplicate, delete-to-trash, and a board library.
 - Debounced autosave, atomic writes, previous-version backups, rotating snapshots,
   interrupted-save and corrupt-file recovery, and a close-time save handshake.
-- Light/dark themes, five board backgrounds, five sticky palettes.
-- Windows presentation: normal window, always-on-bottom desktop mode, click-through,
-  global show/hide, tray, single instance, and opt-in launch at login.
+- Dark bluish-black default canvas with light/dark UI themes, five board
+  backgrounds, five muted sticky palettes.
+- Windows presentation: a real desktop canvas behind desktop icons, a normal
+  window, legacy always-on-bottom mode, click-through in legacy mode, global
+  show/hide, tray, single instance, and opt-in launch at login.
 - Browser preview fallback using localStorage for development.
 
 ## Prerequisites
@@ -65,13 +67,34 @@ npm run desktop:dev
 | --- | --- |
 | `Ctrl+S` | Save now and show confirmation |
 | `Ctrl+,` | Open settings |
-| `Ctrl+Alt+B` | Show/hide the canvas (global) |
-| `Ctrl+Alt+D` | Toggle desktop mode (global) |
-| `Ctrl+Alt+X` | Toggle click-through in desktop mode (global) |
+| `Ctrl+Alt+B` | Show/hide the canvas, or return from the desktop canvas (global) |
+| `Ctrl+Alt+W` | Toggle the desktop canvas behind icons (global) |
+| `Ctrl+Alt+X` | Pause/resume canvas input, or toggle legacy click-through (global) |
+| `Ctrl+Alt+D` | Toggle legacy desktop mode (global) |
 
 The tray menu exposes the same window actions plus Settings and Quit. Launch at
 login is off until explicitly enabled in Settings. The highlighter button in the
 top bar (also in the app menu) selects a wide, translucent yellow freehand stroke.
+
+## Desktop canvas
+
+Open Settings → “When Vanvas starts” and choose **Canvas** to attach the board
+behind desktop icons on the next launch without showing an editor window. The
+same mode is available immediately from the top bar, the app menu, the tray, or
+`Ctrl+Alt+W`.
+
+- Click notes and the empty canvas to select, drag, draw, and type. Desktop icons,
+  the taskbar, Start, and ordinary apps stay usable above the canvas.
+- Right-click empty canvas for the Vanvas menu; Alt+right-click opens the real
+  Windows desktop menu. Right-click on an element shows Excalidraw's element menu.
+- `Ctrl+Alt+X` pauses canvas input so every click reaches the shell/apps; press it
+  again to resume. `Ctrl+Alt+B` returns to the normal window.
+- Icon geometry is read through the Windows shell. If it cannot be read, clicks
+  pass through to the shell and the canvas is not editable in the icon area.
+- Start with `--safe-mode` (or set `VANVAS_SAFE_MODE`) to disable the desktop
+  canvas and use the normal window.
+- The desktop canvas currently targets the primary monitor. The legacy
+  always-on-bottom mode remains available as a fallback on unsupported builds.
 
 ## Data location
 
@@ -82,10 +105,11 @@ Packaged builds use, in order:
 3. `%LOCALAPPDATA%\Vanvas` as a last resort.
 
 Development uses `D:\Projects\vanvas\userdata`; desktop end-to-end tests use
-`D:\Projects\vanvas\userdata\desktop-e2e`. Boards are plain versioned JSON under
-`boards/`, with `backups/`, `trash/`, `logs/`, `exports/`, and settings files
-beside them. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the format and
-recovery rules.
+`D:\Projects\vanvas\userdata\desktop-e2e`, and the desktop-surface lifecycle suite
+uses `D:\Projects\vanvas\userdata\desktop-surface-e2e`. Boards are plain
+versioned JSON under `boards/`, with `backups/`, `trash/`, `logs/`, `exports/`,
+and settings files beside them. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+for the format and recovery rules.
 
 ## Test and verify
 
@@ -107,16 +131,25 @@ npm run e2e
 # Desktop: build the debug app once, keep `npm run dev` running, then:
 npm run desktop:e2e
 
+# Desktop surface lifecycle: attach, detach, window-loss recovery, safe mode:
+npm run desktop:surface
+
+# Opt-in Explorer restart inside the lifecycle suite (disruptive):
+VANVAS_TEST_EXPLORER_RESTART=1 npm run desktop:surface
+
 # Packaged executable smoke test after `npm run desktop:build`:
 npm run desktop:smoke
 ```
 
 The browser harness uses headless Microsoft Edge over CDP. The desktop harness
 drives the real WebView2 through a remote-debugging port and verifies window
-styles with Win32 APIs. Final verified results: 32 unit tests, 12 Rust tests,
-47 browser checks, 22 desktop checks, and 11 packaged-release checks, all passing;
-typecheck and lint are clean. Results and exact evidence are recorded in
-[docs/FINAL_REPORT.md](docs/FINAL_REPORT.md).
+styles with Win32 APIs. Verified results: 33 unit tests, 12 Rust tests, 47 browser
+checks, and 22 desktop checks, all passing; typecheck and lint are clean. The
+11 packaged-release checks passed against an earlier release build. The new
+`desktop:surface` suite (including its opt-in Explorer-restart phase) is written
+but has not been run, and the final release executable has not been smoke-tested;
+both need an unlocked interactive session. Results and exact evidence are
+recorded in [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md).
 
 For the desktop harness, build the dev-mode debug binary after the dev server is
 running:
@@ -136,19 +169,30 @@ npm run desktop:build
 
 This produces:
 
-- `build/tauri-target/release/vanvas.exe` (verified by the packaged smoke test).
+- `build/tauri-target/release/vanvas.exe`. The current executable was rebuilt on
+  2026-10-27 with the production identity and zero compiler warnings, but its
+  packaged smoke test has not been run yet.
 - `build/tauri-target/release/bundle/nsis/Vanvas_0.1.0_x64-setup.exe`
-  (unsigned, per-user; built but not installed or published).
+  (unsigned, per-user; built but not installed or published). The installer on
+  disk predates the desktop canvas and must not be distributed as current.
 
 Exact sizes and hashes are in [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md).
 Nothing is published.
 
 ## Known limitations
 
-- Desktop mode uses an always-on-bottom window, not a wallpaper/Explorer hook.
-  Desktop icons stay behind the canvas visually; click-through makes them usable
-  but does not move them in front.
-- Multi-monitor desktop mode has not been tested on a multi-display system.
+- The desktop canvas targets the primary monitor; per-monitor placement on
+  multi-display and mixed-DPI systems is untested.
+- Explorer-restart recovery, sleep/lock, IME, touch, and pen input on the desktop
+  canvas are implemented or designed but not verified live. When no WorkerW host
+  exists, the app sends the undocumented `0x052C` message to Progman once per
+  attach (1 s timeout); this path has not been exercised by a real Explorer
+  restart.
+- If shell icon geometry cannot be read, the canvas passes input through in the
+  icon area instead of guessing icon positions.
+- The legacy always-on-bottom window mode remains as a fallback on unsupported
+  builds. It is not a wallpaper/Explorer hook; click-through makes icons usable
+  without moving them in front.
 - Rotation, clipboard text/image paste, and image insertion are provided by the
   Excalidraw engine but were not individually automated in this build's tests.
 - The packaged content security policy is still Tauri's default and needs

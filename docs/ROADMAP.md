@@ -1,6 +1,6 @@
 # Vanvas roadmap
 
-Last updated: 2026-10-26
+Last updated: 2026-10-27
 
 Priority order is intentional: correctness and data safety before presentation,
 and presentation before optional polish. Status reflects what has been verified,
@@ -18,21 +18,31 @@ wallpaper/editor switching.
       shell menu, clean teardown. 24/24 checks with icons visible. GDI and
       `UpdateLayeredWindow` rejected by evidence. See
       `docs/DESKTOP_SURFACE_POC.md`.
-- [ ] Phase 1 — integrate a native desktop-surface manager into Tauri and
-      reparent the existing window/WebView2; prove WebView2 rendering, input,
-      focus/IME, and teardown in the real app.
-- [ ] Input routing — icon-aware left/right routing, scoped hook only while
-      active, wheel/drag/capture, safe pass-through fallback.
-- [ ] Startup and recovery — no-flash sign-in, surface setting, safe mode,
-      Explorer restart, host destruction, monitor/DPI changes, sleep/lock,
-      bounded retries and backoff.
-- [ ] Dark bluish-black default theme for the desktop surface; optional themes
-      preserved.
-- [ ] Verification — native host lifecycle, Explorer restart, monitor/DPI,
-      autosave/recovery, cleanup, idle CPU/memory; full existing suites before
-      and after; rebuilt release smoke-tested but not installed or published.
-- [ ] Documentation — architecture, dependency audit, progress, final report,
-      and honest verified/unverified limits.
+- [x] Phase 1 — native `desktop_surface` module reparents the existing Tauri
+      window/WebView2 under WorkerW. Rendering, attach/detach, simulated
+      window-loss recovery, safe mode, and clean teardown verified in the real
+      app. A second engine was not added.
+- [x] Input routing — icon-aware left/right routing, scoped hook only while
+      active, post-to-WebView2 mouse forwarding, wheel bridge for pan/zoom,
+      keyboard focus proxy, and safe pass-through fallback when icon geometry is
+      unavailable. Alt+right-click and icon drag were verified in the Phase 0
+      POC and an earlier Phase 1 build, not re-run after the final lifecycle
+      changes.
+- [x] Startup — startup surface setting (window/tray/canvas), no-flash
+      `--autostart` canvas attach, and `--safe-mode` verified.
+- [x] Dark bluish-black default theme for the desktop surface; light theme and
+      board backgrounds preserved; browser E2E updated and passing.
+- [ ] Recovery and environment changes — simulated window loss recovery is
+      verified; real Explorer restart, monitor/DPI changes, sleep/lock, and
+      wallpaper conflicts are implemented or documented but not verified.
+- [ ] Verification — browser (47), desktop (22), unit (33), Rust (12),
+      typecheck, lint, and production frontend build passed. The new opt-in
+      `desktop:surface` lifecycle suite and an Explorer-restart run were deferred
+      at the user's request; the rebuilt release executable was not smoke-tested
+      after the final native changes.
+- [x] Documentation — architecture, dependency audit, progress, final report,
+      and honest verified/unverified limits updated in this checkpoint. Re-check
+      them after the deferred lifecycle and release runs.
 
 ## P0 — Core whiteboard (verified)
 
@@ -45,10 +55,11 @@ wallpaper/editor switching.
 - [x] Local persistence with autosave, explicit save, and restart recovery.
 - [x] Toolbar, board menu, settings, keyboard shortcuts.
 
-Evidence: 32 unit tests, 12 Rust tests, 47 browser E2E checks, 22 desktop E2E
-checks, a packaged-executable smoke test, and the final release/installer build.
-The highlighter is a Vanvas freedraw-based action because Excalidraw 0.18.1 has no
-dedicated highlighter tool. See `docs/FINAL_REPORT.md`.
+Evidence: 33 unit tests, 12 Rust tests, 47 browser E2E checks, 22 desktop E2E
+checks, a packaged-executable smoke test from the original build, and the
+original release/installer build. The highlighter is a Vanvas freedraw-based
+action because Excalidraw 0.18.1 has no dedicated highlighter tool. See
+`docs/FINAL_REPORT.md`.
 
 ## P1 — Desktop experience (verified)
 
@@ -85,9 +96,9 @@ dedicated highlighter tool. See `docs/FINAL_REPORT.md`.
 - [ ] Sign the NSIS installer and document install/uninstall/data retention.
 - [ ] Verify clean-machine launch with WebView2 present/missing.
 - [ ] Optional auto-update channel (requires signing keys and authorization).
-- [ ] Optional wallpaper-layer presentation — now the active desktop canvas
-      program above, not optional polish. Requires Phase 1 integration and
-      recovery work before it can replace the normal-window fallback.
+- [x] Wallpaper-layer desktop canvas — Phase 1 integration is implemented and
+      verified for attach/input/lifecycle on the target build. Explorer-restart
+      and monitor/DPI verification remain before it can be treated as complete.
 - [ ] Optional standalone portable build.
 
 Public release, package publication, and pushing to a remote require explicit
@@ -95,19 +106,30 @@ authorization that has not been given. Nothing in P3 may be published until then
 
 ## Remaining verification gaps
 
+- Real Explorer restart, monitor removal/arrangement, mixed DPI, sleep/lock, and
+  wallpaper conflicts for the desktop canvas.
+- IME composition, touch/pen, icon drag, Alt+right-click, and release smoke on
+  the final desktop-canvas build. The `desktop:surface` lifecycle suite and its
+  opt-in Explorer-restart phase are written but were not executed.
 - Rotation, clipboard text/image paste, image insertion, and large-board
   performance were not individually automated.
-- Multi-monitor and mixed-DPI desktop mode were not exercised.
+- Multi-monitor and mixed-DPI legacy desktop mode were not exercised.
 - Tray-menu clicks and the autostart registry toggle were not automated to avoid
   changing system state; commands, hotkeys, default-off, and quiet `--autostart`
   start were verified.
-- The built installer was not installed; clean-machine behavior is unknown.
+- The built installer was not installed; clean-machine behavior is unknown. The
+  existing installer predates the desktop-canvas changes.
 
 ## Next best steps (in order)
 
-1. Validate the unsigned installer on a clean Windows 11 VM/profile, including
+1. Run `npm run desktop:surface` and then the opt-in Explorer-restart phase on an
+   unlocked test session; fix any recovery failures before claiming shell-restart
+   support.
+2. Run `npm run desktop:smoke` against the rebuilt release executable from a
+   production-identity build; record its hash and clean up test data.
+3. Validate the unsigned installer on a clean Windows 11 VM/profile, including
    WebView2 present/absent, autostart toggle, uninstall, and data retention.
-2. Add a CSP and re-run the browser, desktop, and release suites.
-3. Verify multi-monitor geometry and mixed-DPI behavior.
-4. Assemble third-party notices/font licenses and choose the project license.
-5. Only then consider installer signing and distribution.
+4. Add a CSP and re-run the browser, desktop, surface, and release suites.
+5. Verify multi-monitor geometry and mixed-DPI behavior.
+6. Assemble third-party notices/font licenses and choose the project license.
+7. Only then consider installer signing and distribution.
