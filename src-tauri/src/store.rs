@@ -1,12 +1,15 @@
 use chrono::{SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 pub const SCHEMA_VERSION: u32 = 1;
+const BOARD_EXTENSION: &str = ".underlay.json";
+const LEGACY_BOARD_EXTENSION: &str = ".vanvas.json";
 const MAX_NAME_CHARS: usize = 120;
 const MAX_BOARD_BYTES: usize = 128 * 1024 * 1024;
 const MAX_SETTINGS_BYTES: usize = 1024 * 1024;
@@ -93,21 +96,39 @@ pub fn now_iso() -> String {
 }
 
 pub fn resolve_root_early() -> PathBuf {
-    if let Ok(value) = std::env::var("VANVAS_DATA_DIR") {
-        let trimmed = value.trim();
-        if !trimmed.is_empty() {
-            return PathBuf::from(trimmed);
+    for key in ["UNDERLAY_DATA_DIR", "VANVAS_DATA_DIR"] {
+        if let Ok(value) = std::env::var(key) {
+            let trimmed = value.trim();
+            if !trimmed.is_empty() {
+                return PathBuf::from(trimmed);
+            }
         }
     }
     #[cfg(windows)]
     {
         if Path::new("D:\\").exists() {
-            return PathBuf::from("D:\\Vanvas");
+            return prefer_existing("D:\\Underlay", "D:\\Vanvas");
         }
     }
-    std::env::var("LOCALAPPDATA")
-        .map(|base| PathBuf::from(base).join("Vanvas"))
-        .unwrap_or_else(|_| PathBuf::from("VanvasData"))
+    match std::env::var("LOCALAPPDATA") {
+        Ok(base) => prefer_existing(
+            Path::new(&base).join("Underlay"),
+            Path::new(&base).join("Vanvas"),
+        ),
+        Err(_) => PathBuf::from("UnderlayData"),
+    }
+}
+
+/// Reuse the pre-rename folder in place when it already holds data, so an
+/// existing installation keeps its boards after the rename.
+fn prefer_existing(current: impl AsRef<Path>, legacy: impl AsRef<Path>) -> PathBuf {
+    let current = current.as_ref();
+    let legacy = legacy.as_ref();
+    if !current.exists() && legacy.exists() {
+        legacy.to_path_buf()
+    } else {
+        current.to_path_buf()
+    }
 }
 
 pub fn ensure_layout(root: &Path) -> Result<(), String> {
@@ -124,10 +145,10 @@ pub fn append_log(root: &Path, level: &str, message: &str) {
     if fs::create_dir_all(&logs).is_err() {
         return;
     }
-    let path = logs.join("vanvas.log");
+    let path = logs.join("underlay.log");
     if let Ok(meta) = fs::metadata(&path) {
         if meta.len() > LOG_MAX_BYTES {
-            let rotated = logs.join("vanvas.log.1");
+            let rotated = logs.join("underlay.log.1");
             let _ = fs::remove_file(&rotated);
             let _ = fs::rename(&path, &rotated);
         }
@@ -175,7 +196,7 @@ fn validate_board(board: &BoardFile) -> Result<(), String> {
     validate_name(&board.name)?;
     if board.schema_version > SCHEMA_VERSION {
         return Err(format!(
-            "This board uses a newer format (v{}) than this version of Vanvas supports (v{}). Update Vanvas to open it.",
+            "This board uses a newer format (v{}) than this version of Underlay supports (v{}). Update Underlay to open it.",
             board.schema_version, SCHEMA_VERSION
         ));
     }
@@ -191,13 +212,21 @@ pub fn boards_dir(root: &Path) -> PathBuf {
 
 pub fn board_path(root: &Path, id: &str) -> Result<PathBuf, String> {
     validate_id(id)?;
-    Ok(boards_dir(root).join(format!("{id}.vanvas.json")))
+    let current = boards_dir(root).join(format!("{id}{BOARD_EXTENSION}"));
+    if current.exists() {
+        return Ok(current);
+    }
+    let legacy = boards_dir(root).join(format!("{id}{LEGACY_BOARD_EXTENSION}"));
+    if legacy.exists() {
+        return Ok(legacy);
+    }
+    Ok(current)
 }
 
 fn parse_board(bytes: &[u8], origin: &Path) -> Result<BoardFile, String> {
     let board: BoardFile = serde_json::from_slice(bytes).map_err(|e| {
         format!(
-            "Board file {} is not valid Vanvas JSON: {e}",
+            "Board file {} is not valid Underlay JSON: {e}",
             origin.display()
         )
     })?;
@@ -295,7 +324,7 @@ pub fn save_board(root: &Path, mut board: BoardFile) -> Result<SavedBoard, Strin
         let backups_dir = root.join("backups").join(&board.id);
         fs::create_dir_all(&backups_dir)
             .map_err(|e| format!("Cannot create backups directory: {e}"))?;
-        fs::copy(&path, backups_dir.join("previous.vanvas.json"))
+        fs::copy(&path, backups_dir.join("previous.underlay.json"))
             .map_err(|e| format!("Could not create a recovery copy: {e}"))?;
         backup_path = snapshot_if_due(&backups_dir, &path)?;
     }
@@ -377,8 +406,14 @@ pub fn load_board(root: &Path, id: &str) -> Result<LoadedBoard, String> {
         });
     }
 
-    let previous = root.join("backups").join(id).join("previous.vanvas.json");
-    if previous.exists() {
+    let backups = root.join("backups").join(id);
+    let previous = [
+        backups.join("previous.underlay.json"),
+        backups.join("previous.vanvas.json"),
+    ]
+    .into_iter()
+    .find(|candidate| candidate.exists());
+    if let Some(previous) = previous {
         let board = read_board_file(&previous)?;
         append_log(
             root,
@@ -396,13 +431,14 @@ pub fn load_board(root: &Path, id: &str) -> Result<LoadedBoard, String> {
 
 pub fn list_boards(root: &Path) -> Result<Vec<BoardSummary>, String> {
     ensure_layout(root)?;
-    let mut summaries = Vec::new();
+    let mut summaries: HashMap<String, (bool, BoardSummary)> = HashMap::new();
     let entries =
         fs::read_dir(boards_dir(root)).map_err(|e| format!("Cannot read boards directory: {e}"))?;
     for entry in entries.flatten() {
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().to_string();
-        if name.starts_with('.') || !name.ends_with(".vanvas.json") {
+        let is_current = name.ends_with(BOARD_EXTENSION);
+        if name.starts_with('.') || !(is_current || name.ends_with(LEGACY_BOARD_EXTENSION)) {
             continue;
         }
         match fs::read(&path)
@@ -411,14 +447,26 @@ pub fn list_boards(root: &Path) -> Result<Vec<BoardSummary>, String> {
         {
             Ok(board) => {
                 let size_bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
-                summaries.push(BoardSummary {
-                    id: board.id,
-                    name: board.name,
-                    created_at: board.created_at,
-                    updated_at: board.updated_at,
-                    element_count: board.scene.elements.len(),
-                    size_bytes,
-                });
+                let preferred = summaries
+                    .get(&board.id)
+                    .map(|(existing_current, _)| is_current && !existing_current)
+                    .unwrap_or(true);
+                if preferred {
+                    summaries.insert(
+                        board.id.clone(),
+                        (
+                            is_current,
+                            BoardSummary {
+                                id: board.id,
+                                name: board.name,
+                                created_at: board.created_at,
+                                updated_at: board.updated_at,
+                                element_count: board.scene.elements.len(),
+                                size_bytes,
+                            },
+                        ),
+                    );
+                }
             }
             Err(error) => {
                 append_log(
@@ -429,6 +477,10 @@ pub fn list_boards(root: &Path) -> Result<Vec<BoardSummary>, String> {
             }
         }
     }
+    let mut summaries: Vec<BoardSummary> = summaries
+        .into_values()
+        .map(|(_, summary)| summary)
+        .collect();
     summaries.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
     Ok(summaries)
 }
@@ -492,9 +544,22 @@ pub fn delete_board(root: &Path, id: &str) -> Result<String, String> {
     }
     ensure_layout(root)?;
     let stamp = Utc::now().format("%Y%m%d-%H%M%S-%3f").to_string();
-    let trash_path = root.join("trash").join(format!("{id}-{stamp}.vanvas.json"));
+    let trash_path = root
+        .join("trash")
+        .join(format!("{id}-{stamp}{BOARD_EXTENSION}"));
     fs::rename(&path, &trash_path)
         .map_err(|e| format!("Could not move board to the trash: {e}"))?;
+    let sibling = if path.to_string_lossy().ends_with(BOARD_EXTENSION) {
+        boards_dir(root).join(format!("{id}{LEGACY_BOARD_EXTENSION}"))
+    } else {
+        boards_dir(root).join(format!("{id}{BOARD_EXTENSION}"))
+    };
+    if sibling.exists() {
+        let sibling_trash = root
+            .join("trash")
+            .join(format!("{id}-{stamp}-duplicate{BOARD_EXTENSION}"));
+        let _ = fs::rename(&sibling, &sibling_trash);
+    }
     append_log(
         root,
         "info",
@@ -514,7 +579,7 @@ pub fn export_board(
         json!({
             "type": "excalidraw",
             "version": 2,
-            "source": "vanvas",
+            "source": "underlay",
             "elements": loaded.board.scene.elements,
             "appState": loaded.board.scene.app_state,
             "files": loaded.board.scene.files,
@@ -552,7 +617,7 @@ pub fn import_board(
 
     let mut board = if value.get("schemaVersion").is_some() {
         serde_json::from_value::<BoardFile>(value)
-            .map_err(|e| format!("This is not a valid Vanvas board file: {e}"))?
+            .map_err(|e| format!("This is not a valid Underlay board file: {e}"))?
     } else if value.get("type").and_then(Value::as_str) == Some("excalidraw") {
         BoardFile {
             schema_version: SCHEMA_VERSION,
@@ -572,7 +637,7 @@ pub fn import_board(
         }
     } else {
         return Err(
-            "Unrecognized file. Import a Vanvas board (.vanvas.json) or an Excalidraw scene (.excalidraw)."
+            "Unrecognized file. Import an Underlay board (.underlay.json or legacy .vanvas.json) or an Excalidraw scene (.excalidraw)."
                 .into(),
         );
     };
@@ -846,18 +911,102 @@ mod tests {
     }
 
     #[test]
-    fn exports_vanvas_and_excalidraw_json() {
+    fn exports_underlay_and_excalidraw_json() {
         let root = test_root();
         let board = sample("Exportable");
         save_board(root.path(), board.clone()).unwrap();
-        let vanvas_path = root.path().join("out.vanvas.json");
-        export_board(root.path(), &board.id, &vanvas_path, "vanvas").unwrap();
-        let parsed: Value = serde_json::from_slice(&fs::read(&vanvas_path).unwrap()).unwrap();
+        let underlay_path = root.path().join("out.underlay.json");
+        export_board(root.path(), &board.id, &underlay_path, "underlay").unwrap();
+        let parsed: Value = serde_json::from_slice(&fs::read(&underlay_path).unwrap()).unwrap();
         assert_eq!(parsed["schemaVersion"], SCHEMA_VERSION);
 
         let excalidraw_path = root.path().join("out.excalidraw");
         export_board(root.path(), &board.id, &excalidraw_path, "excalidraw").unwrap();
         let parsed: Value = serde_json::from_slice(&fs::read(&excalidraw_path).unwrap()).unwrap();
         assert_eq!(parsed["type"], "excalidraw");
+        assert_eq!(parsed["source"], "underlay");
+    }
+
+    fn write_legacy_board(root: &Path, board: &BoardFile) -> PathBuf {
+        let path = boards_dir(root).join(format!("{}{LEGACY_BOARD_EXTENSION}", board.id));
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, serde_json::to_vec_pretty(board).unwrap()).unwrap();
+        path
+    }
+
+    #[test]
+    fn lists_and_saves_legacy_vanvas_boards_in_place() {
+        let root = test_root();
+        let mut board = sample("Legacy board");
+        board.name = "Legacy renamed".into();
+        let legacy_path = write_legacy_board(root.path(), &board);
+
+        let listed = list_boards(root.path()).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].id, board.id);
+        assert_eq!(
+            load_board(root.path(), &board.id).unwrap().board.name,
+            "Legacy renamed"
+        );
+
+        board.name = "Legacy saved".into();
+        save_board(root.path(), board.clone()).unwrap();
+        assert!(legacy_path.exists());
+        assert!(!boards_dir(root.path())
+            .join(format!("{}{BOARD_EXTENSION}", board.id))
+            .exists());
+        assert!(root
+            .path()
+            .join("backups")
+            .join(&board.id)
+            .join("previous.underlay.json")
+            .exists());
+        assert_eq!(
+            load_board(root.path(), &board.id).unwrap().board.name,
+            "Legacy saved"
+        );
+    }
+
+    #[test]
+    fn recovers_legacy_previous_backup() {
+        let root = test_root();
+        let board = sample("Legacy backup");
+        let backup = root
+            .path()
+            .join("backups")
+            .join(&board.id)
+            .join("previous.vanvas.json");
+        fs::create_dir_all(backup.parent().unwrap()).unwrap();
+        fs::write(&backup, serde_json::to_vec(&board).unwrap()).unwrap();
+
+        let loaded = load_board(root.path(), &board.id).unwrap();
+        assert_eq!(loaded.recovered_from.as_deref(), Some("backup"));
+        assert_eq!(loaded.board.name, "Legacy backup");
+    }
+
+    #[test]
+    fn duplicate_board_files_are_listed_once() {
+        let root = test_root();
+        let board = sample("Duplicate");
+        write_legacy_board(root.path(), &board);
+        let current = boards_dir(root.path()).join(format!("{}{BOARD_EXTENSION}", board.id));
+        let mut newest = board.clone();
+        newest.name = "Current copy".into();
+        fs::write(&current, serde_json::to_vec(&newest).unwrap()).unwrap();
+
+        let listed = list_boards(root.path()).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].name, "Current copy");
+        assert_eq!(
+            load_board(root.path(), &board.id).unwrap().board.name,
+            "Current copy"
+        );
+
+        delete_board(root.path(), &board.id).unwrap();
+        assert!(list_boards(root.path()).unwrap().is_empty());
+        assert!(!current.exists());
+        assert!(!boards_dir(root.path())
+            .join(format!("{}{LEGACY_BOARD_EXTENSION}", board.id))
+            .exists());
     }
 }

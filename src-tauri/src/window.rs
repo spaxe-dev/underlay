@@ -5,12 +5,12 @@ use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Webview
 
 use crate::store;
 
-pub const EVENT_MODE: &str = "vanvas://mode";
-pub const EVENT_ERROR: &str = "vanvas://error";
-pub const EVENT_OPEN_SETTINGS: &str = "vanvas://open-settings";
-pub const EVENT_QUIT_REQUESTED: &str = "vanvas://quit-requested";
-pub const EVENT_SECOND_INSTANCE: &str = "vanvas://second-instance";
-pub const EVENT_CLICK_THROUGH: &str = "vanvas://click-through";
+pub const EVENT_MODE: &str = "underlay://mode";
+pub const EVENT_ERROR: &str = "underlay://error";
+pub const EVENT_OPEN_SETTINGS: &str = "underlay://open-settings";
+pub const EVENT_QUIT_REQUESTED: &str = "underlay://quit-requested";
+pub const EVENT_SECOND_INSTANCE: &str = "underlay://second-instance";
+pub const EVENT_CLICK_THROUGH: &str = "underlay://click-through";
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,7 +42,7 @@ pub struct HotkeyState {
 
 fn main_window(app: &AppHandle) -> Result<WebviewWindow, String> {
     app.get_webview_window("main")
-        .ok_or_else(|| "The Vanvas window is not available.".to_string())
+        .ok_or_else(|| "The Underlay window is not available.".to_string())
 }
 
 pub fn status(app: &AppHandle) -> WindowStatus {
@@ -72,7 +72,7 @@ pub fn notify_error(app: &AppHandle, message: impl Into<String>) {
     if let Some(root) = root {
         store::append_log(&root, "error", &message);
     }
-    eprintln!("[vanvas] {message}");
+    eprintln!("[underlay] {message}");
     let _ = app.emit(EVENT_ERROR, message);
 }
 
@@ -156,7 +156,7 @@ pub fn set_desktop_mode(app: &AppHandle, enabled: bool) -> Result<WindowStatus, 
         }
         window
             .show()
-            .map_err(|e| format!("Could not show the Vanvas window: {e}"))?;
+            .map_err(|e| format!("Could not show the Underlay window: {e}"))?;
         let _ = window.set_focus();
         state.desktop_mode.store(false, Ordering::SeqCst);
     }
@@ -196,7 +196,7 @@ pub fn hide_window(app: &AppHandle) -> Result<(), String> {
     disable_click_through(app)?;
     window
         .hide()
-        .map_err(|e| format!("Could not hide Vanvas: {e}"))?;
+        .map_err(|e| format!("Could not hide Underlay: {e}"))?;
     emit_status(app);
     Ok(())
 }
@@ -210,7 +210,7 @@ pub fn show_window(app: &AppHandle) -> Result<(), String> {
     disable_click_through(app)?;
     window
         .show()
-        .map_err(|e| format!("Could not show Vanvas: {e}"))?;
+        .map_err(|e| format!("Could not show Underlay: {e}"))?;
     let _ = window.unminimize();
     let _ = window.set_focus();
     if app.state::<DeskState>().desktop_mode.load(Ordering::SeqCst) {

@@ -126,7 +126,7 @@ fn get_app_info(app: AppHandle, data: State<'_, AppData>) -> AppInfo {
         log_path: data
             .root
             .join("logs")
-            .join("vanvas.log")
+            .join("underlay.log")
             .display()
             .to_string(),
     }
@@ -228,7 +228,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     )?;
     let separator = PredefinedMenuItem::separator(app)?;
     let settings = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Vanvas", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Underlay", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -236,8 +236,8 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         ],
     )?;
 
-    let mut builder = TrayIconBuilder::with_id("vanvas-tray")
-        .tooltip("Vanvas — desktop thinking space")
+    let mut builder = TrayIconBuilder::with_id("underlay-tray")
+        .tooltip("Underlay — desktop thinking space")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -344,9 +344,9 @@ pub fn run() {
                 use tauri_plugin_dialog::DialogExt;
                 app.dialog()
                     .message(format!(
-                        "Vanvas cannot prepare its data folder.\n\n{error}\n\nFree space or set VANVAS_DATA_DIR to a writable folder on D:."
+                        "Underlay cannot prepare its data folder.\n\n{error}\n\nFree space or set UNDERLAY_DATA_DIR to a writable folder on D:."
                     ))
-                    .title("Vanvas could not start")
+                    .title("Underlay could not start")
                     .blocking_show();
                 app.handle().exit(1);
                 return Ok(());
@@ -357,12 +357,13 @@ pub fn run() {
                 &root,
                 "info",
                 &format!(
-                    "Vanvas {} starting (data root: {})",
+                    "Underlay {} starting (data root: {})",
                     app.package_info().version,
                     root.display()
                 ),
             );
             let safe_mode = std::env::args().any(|argument| argument == "--safe-mode")
+                || std::env::var_os("UNDERLAY_SAFE_MODE").is_some()
                 || std::env::var_os("VANVAS_SAFE_MODE").is_some();
             if safe_mode {
                 desktop_surface::set_disabled(true);
@@ -470,7 +471,7 @@ pub fn run() {
 
     let app = builder
         .build(tauri::generate_context!())
-        .expect("error while building Vanvas");
+        .expect("error while building Underlay");
     app.run(|app_handle, event| match event {
         tauri::RunEvent::WindowEvent {
             label,

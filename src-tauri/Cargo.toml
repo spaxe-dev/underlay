@@ -1,13 +1,13 @@
 [package]
-name = "vanvas"
+name = "underlay"
 version = "0.1.0"
-description = "Vanvas — a persistent spatial thinking space for Windows"
-authors = ["Vanvas"]
+description = "Underlay — a persistent spatial thinking space for Windows"
+authors = ["Underlay"]
 edition = "2021"
 rust-version = "1.77.2"
 
 [lib]
-name = "vanvas_lib"
+name = "underlay_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

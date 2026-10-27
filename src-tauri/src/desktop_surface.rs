@@ -13,8 +13,8 @@ use std::sync::{Mutex, RwLock};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
-pub const EVENT_SURFACE: &str = "vanvas://surface";
-pub const EVENT_WHEEL: &str = "vanvas://desktop-wheel";
+pub const EVENT_SURFACE: &str = "underlay://surface";
+pub const EVENT_WHEEL: &str = "underlay://desktop-wheel";
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -172,7 +172,7 @@ fn log(app: &AppHandle, level: &str, message: &str) {
     {
         crate::store::append_log(&root, level, message);
     }
-    eprintln!("[vanvas] {message}");
+    eprintln!("[underlay] {message}");
 }
 
 pub fn is_attached() -> bool {
@@ -272,7 +272,7 @@ pub fn attach(app: &AppHandle) -> Result<SurfaceStatus, String> {
     }
     if DISABLED.load(Ordering::SeqCst) {
         return Err(
-            "Vanvas is running in safe mode; restart without --safe-mode to use the desktop canvas."
+            "Underlay is running in safe mode; restart without --safe-mode to use the desktop canvas."
                 .into(),
         );
     }
@@ -283,7 +283,7 @@ pub fn attach(app: &AppHandle) -> Result<SurfaceStatus, String> {
         }
         let window = app
             .get_webview_window("main")
-            .ok_or_else(|| "The Vanvas window is not available.".to_string())?;
+            .ok_or_else(|| "The Underlay window is not available.".to_string())?;
         let main = window
             .hwnd()
             .map_err(|error| format!("Could not read the native window handle: {error}"))?
@@ -373,7 +373,7 @@ pub fn attach_when_ready(app: &AppHandle, timeout: Duration) -> Result<SurfaceSt
         loop {
             let window = app
                 .get_webview_window("main")
-                .ok_or_else(|| "The Vanvas window is not available.".to_string())?;
+                .ok_or_else(|| "The Underlay window is not available.".to_string())?;
             let main = window
                 .hwnd()
                 .map_err(|error| format!("Could not read the native window handle: {error}"))?
@@ -451,7 +451,7 @@ fn spawn_recovery(app: AppHandle) {
         return;
     }
     let spawned = std::thread::Builder::new()
-        .name("vanvas-surface-recovery".into())
+        .name("underlay-surface-recovery".into())
         .spawn(move || {
             recover(&app);
             RECOVERING.store(false, Ordering::SeqCst);
@@ -480,7 +480,7 @@ fn recover(app: &AppHandle) {
     let Some(config) = config else {
         finish_recovery_failure(
             app,
-            "The main window configuration is missing; reopen Vanvas from the tray.",
+            "The main window configuration is missing; reopen Underlay from the tray.",
             None,
         );
         return;
@@ -496,7 +496,7 @@ fn recover(app: &AppHandle) {
         if wait.elapsed() > Duration::from_secs(10) {
             finish_recovery_failure(
                 app,
-                "Windows did not release the old canvas window; reopen Vanvas from the tray.",
+                "Windows did not release the old canvas window; reopen Underlay from the tray.",
                 None,
             );
             return;
@@ -1056,7 +1056,7 @@ mod imp {
     pub fn attach(main_raw: isize) -> Result<(), String> {
         let main = main_raw as HWND;
         if main.is_null() || unsafe { IsWindow(main) } == 0 {
-            return Err("The native Vanvas window is not available.".into());
+            return Err("The native Underlay window is not available.".into());
         }
         let shell = unsafe { find_shell()? };
         let chrome = unsafe { find_chrome(main) }
@@ -1231,7 +1231,7 @@ mod imp {
         }
         let (sender, receiver) = mpsc::channel::<Result<(), String>>();
         std::thread::Builder::new()
-            .name("vanvas-desktop-input".into())
+            .name("underlay-desktop-input".into())
             .spawn(move || unsafe {
                 let hook = SetWindowsHookExW(
                     WH_MOUSE_LL,
@@ -1408,7 +1408,7 @@ mod imp {
             return;
         }
         std::thread::Builder::new()
-            .name("vanvas-desktop-icons".into())
+            .name("underlay-desktop-icons".into())
             .spawn(move || {
                 let mut worker = IconWorker::new();
                 let mut last_error: Option<String> = None;
@@ -1443,7 +1443,7 @@ mod imp {
                             ICON_MODE.store(2, Ordering::Relaxed);
                             set_warning(2);
                             if last_error.as_deref() != Some(error.as_str()) {
-                                eprintln!("[vanvas] desktop icon geometry unavailable: {error}");
+                                eprintln!("[underlay] desktop icon geometry unavailable: {error}");
                                 last_error = Some(error.clone());
                             }
                             if let Ok(mut slot) = ICON_ERROR.lock() {
@@ -1547,13 +1547,13 @@ mod imp {
             return current;
         }
         let instance = GetModuleHandleW(std::ptr::null());
-        let class = wide("VanvasDesktopFocus");
+        let class = wide("UnderlayDesktopFocus");
         let mut wc: WNDCLASSW = std::mem::zeroed();
         wc.lpfnWndProc = Some(proxy_proc);
         wc.hInstance = instance;
         wc.lpszClassName = class.as_ptr();
         RegisterClassW(&wc);
-        let title = wide("Vanvas desktop focus");
+        let title = wide("Underlay desktop focus");
         let proxy = CreateWindowExW(
             0x0008_0000 | 0x0000_0080 | 0x0000_0020, // LAYERED | TOOLWINDOW | TRANSPARENT
             class.as_ptr(),
